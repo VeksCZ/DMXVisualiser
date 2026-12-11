@@ -26,7 +26,12 @@ public class SceneBuilder : MonoBehaviour
     Transform rig;
     Transform truss;
 
-    float backZ;
+    // Zadní stěna (a s ní DJ stůl, světla i střed parketu) stojí na místě, větší hloubka prodlouží sál dopředu.
+    // Vlastní umístění a kalibrace hlav tak platí v každém sále.
+    const float backZ = -6f;
+    public float BackZ => backZ;
+    public float FrontZ => backZ + roomDepth;
+    Transform room;
 
     void Awake()
     {
@@ -133,6 +138,22 @@ public class SceneBuilder : MonoBehaviour
     // Bod na podlaze pod předním okrajem DJ stolku – kotva pro „Umístit DJ stolek“
     public Vector3 DJTableAnchor => new Vector3(0, 0, backZ + 2.35f);
 
+    // Změní rozměry sálu (m). false = rozměry už platí.
+    public bool SetRoom(float w, float d, float h)
+    {
+        if (room != null && Mathf.Approximately(w, roomWidth) && Mathf.Approximately(d, roomDepth) && Mathf.Approximately(h, ceiling)) return false;
+        bool visible = shell == null || shell.gameObject.activeSelf;
+        roomWidth = w; roomDepth = d; ceiling = h;
+        if (room != null) Destroy(room.gameObject);
+        houseLights.Clear();
+        bounceLights.Clear();
+        houseFixtures.Clear();
+        appliedRoomLight = -1f;     // nová svítidla znovu rozsvítit
+        BuildRoom();
+        shell.gameObject.SetActive(visible);
+        return true;
+    }
+
     void BuildRoom()
     {
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -141,16 +162,16 @@ public class SceneBuilder : MonoBehaviour
         foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
             if (l.type == LightType.Directional) l.gameObject.SetActive(false);
 
-        var room = new GameObject("Room").transform;
-        backZ = -roomDepth * 0.5f;
+        room = new GameObject("Room").transform;
         float w = roomWidth, d = roomDepth;
         // Plášť sálu (podlaha, strop, stěny) zvlášť – ve VR jde vypnout (passthrough / naskenovaná místnost)
         shell = new GameObject("Shell").transform;
         shell.SetParent(room, false);
+        shell.localPosition = new Vector3(0, 0, backZ + roomDepth * 0.5f);   // stěny jsou vůči středu sálu
         VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(0, -0.01f, 0), new Vector3(w, 0.02f, d), VisUtil.FloorMat);
         VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(0, ceiling, 0), new Vector3(w, 0.02f, d), VisUtil.LitMat(new Color(0.6f, 0.58f, 0.55f))); // světlá omítka
-        VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(0, ceiling * 0.5f, backZ), new Vector3(w, ceiling, 0.1f), VisUtil.WallMat);
-        VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(0, ceiling * 0.5f, -backZ), new Vector3(w, ceiling, 0.1f), VisUtil.WallMat);
+        VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(0, ceiling * 0.5f, -d * 0.5f), new Vector3(w, ceiling, 0.1f), VisUtil.WallMat);
+        VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(0, ceiling * 0.5f, d * 0.5f), new Vector3(w, ceiling, 0.1f), VisUtil.WallMat);
         VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(-w * 0.5f, ceiling * 0.5f, 0), new Vector3(0.1f, ceiling, d), VisUtil.WallMat);
         VisUtil.Prim(PrimitiveType.Cube, shell, new Vector3(w * 0.5f, ceiling * 0.5f, 0), new Vector3(0.1f, ceiling, d), VisUtil.WallMat);
         BuildHouseLights(shell);   // patří k virtuálnímu sálu – v passthrough svítí skutečná místnost
@@ -425,7 +446,7 @@ public class SceneBuilder : MonoBehaviour
             VRRig.Create(cam, new Vector3(0, 0, 1.5f), 180f);
             return;
         }
-        cam.transform.position = new Vector3(0, 1.7f, roomDepth * 0.5f - 1.5f);
+        cam.transform.position = new Vector3(0, 1.7f, FrontZ - 1.5f);
         cam.transform.LookAt(new Vector3(0, 1.6f, backZ + 1.3f));
         if (cam.GetComponent<FlyCamera>() == null) cam.gameObject.AddComponent<FlyCamera>();
     }

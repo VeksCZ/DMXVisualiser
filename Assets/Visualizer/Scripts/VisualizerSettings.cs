@@ -3,6 +3,22 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
+// Uložený sál (rozměry v metrech)
+[Serializable]
+public class RoomPreset
+{
+    public const float MinW = 5f, MaxW = 40f, MinD = 6f, MaxD = 50f, MinH = 2.4f, MaxH = 12f;
+    public string name = "";
+    public float width = 14f, depth = 12f, height = 4f;
+
+    public void Clamp()
+    {
+        width = Mathf.Clamp(width, MinW, MaxW);
+        depth = Mathf.Clamp(depth, MinD, MaxD);
+        height = Mathf.Clamp(height, MinH, MaxH);
+    }
+}
+
 // Nastavení settings.json – na Windows ve složce s .exe (portable), jinde v persistentDataPath.
 [Serializable]
 public class VisualizerSettings
@@ -29,6 +45,9 @@ public class VisualizerSettings
     public bool panelOpen = true;
     public bool panelMinimized = false;
     public float roomLight = 0f;           // teplé světlo v sále (0–1)
+    public float roomWidth = 14f, roomDepth = 12f, roomHeight = 4f;   // rozměry virtuálního sálu (m)
+    public string roomName = "";
+    public List<RoomPreset> rooms = new List<RoomPreset>();   // uložené sály podle akcí
     public List<FixtureProfile> customProfiles = new List<FixtureProfile>();   // vlastní profily použité v sestavě (přenáší se s nastavením)
 
     // Windows: portable – settings.json leží ve složce s .exe (přenáší se se složkou, aktualizace ho nepřepíše).
@@ -82,6 +101,12 @@ public class VisualizerSettings
         if (s.version < 4) s.panelOpen = true;
         if (!empty && s.version < 9) MigrateLegacy(s);
         foreach (var f in s.fixtures) f.Migrate();   // typ jako číslo → id profilu
+        if (s.rooms == null) s.rooms = new List<RoomPreset>();
+        s.rooms.RemoveAll(r => r == null);
+        foreach (var r in s.rooms) r.Clamp();
+        var room = new RoomPreset { width = s.roomWidth, depth = s.roomDepth, height = s.roomHeight };
+        room.Clamp();
+        s.roomWidth = room.width; s.roomDepth = room.depth; s.roomHeight = room.height;
         if (s.customProfiles == null) s.customProfiles = new List<FixtureProfile>();
         ProfileLibrary.Reload(s.customProfiles);
         s.version = 9;

@@ -14,6 +14,7 @@ public static class Loc
         { "settingsMenu", new[] { "Nastavení…", "Settings…" } },
         { "quit", new[] { "Ukončit", "Quit" } },
         { "panelMenu", new[] { "Ovládací panel", "Control panel" } },
+        { "monitorMenu", new[] { "Kontrolka DMX", "DMX monitor" } },
         { "fullscreen", new[] { "Celá obrazovka", "Fullscreen" } },
         { "exitFullscreen", new[] { "Ukončit celou obrazovku", "Exit fullscreen" } },
         { "nextMonitor", new[] { "Přesunout na další monitor", "Move to next monitor" } },
@@ -49,6 +50,7 @@ public static class Loc
         { "settingsTitle", new[] { "Nastavení", "Settings" } },
         { "tabGeneral", new[] { "Obecné", "General" } },
         { "tabLights", new[] { "Světla", "Fixtures" } },
+        { "tabRoom", new[] { "Sál", "Room" } },
         { "tabArtNet", new[] { "Art-Net", "Art-Net" } },
         { "tabQuest", new[] { "Quest", "Quest" } },
         { "propHint", new[] { "Vybavení bez DMX – jen se zobrazuje ve scéně. Hlavy na stole (Pocket Pro) se posadí na rohy zobrazeného stolu.", "Equipment without DMX – shown in the scene only. Pocket Pro heads sit on the corners of the shown table." } },
@@ -198,6 +200,43 @@ public static class Loc
         { "artnetHint", new[] {
             "SoundSwitch najde visualizér sám jako Art-Net zařízení „DJ Visualizer“. Při prvním spuštění povol aplikaci ve firewallu (privátní síť). Nespouštěj zároveň Play v Unity. Přijímá se i sACN (E1.31, UDP 5568) – v ovladači zvol unicast na IP tohoto počítače, nebo multicast (přihlásí se k universům z patche).",
             "SoundSwitch finds the visualiser by itself as the Art-Net device \"DJ Visualizer\". On first launch allow the app in the firewall (private network). Don't run Unity Play mode at the same time. sACN (E1.31, UDP 5568) is received as well – send unicast to this computer's IP, or multicast (the app joins the universes used in the patch)." } },
+
+        // Sestava ze SoundSwitche
+        { "ssImport", new[] { "Načíst ze SoundSwitche…", "Load from SoundSwitch…" } },
+        { "ssItem", new[] { "{0}  –  {1}  (světel: {2})", "{0}  –  {1}  (fixtures: {2})" } },
+        { "ssNone", new[] { "Ve složce Hudba/SoundSwitch není žádný projekt se světly.", "There is no project with fixtures in Music/SoundSwitch." } },
+        { "ssImported", new[] { "Načteno světel: {0} z projektu {1}", "Fixtures loaded: {0} from project {1}" } },
+        { "ssSkipped", new[] { "Vynechána světla, která vizualizér nezná: {0}", "Skipped fixtures the visualiser does not know: {0}" } },
+        { "ssNothing", new[] { "Z projektu nejde načíst žádné světlo. Vizualizér nezná: {0}", "No fixture could be loaded from the project. Unknown to the visualiser: {0}" } },
+
+        // Sál
+        { "roomSize", new[] { "Rozměry sálu", "Room size" } },
+        { "roomW", new[] { "Šířka: {0} m", "Width: {0} m" } },
+        { "roomD", new[] { "Hloubka: {0} m", "Depth: {0} m" } },
+        { "roomH", new[] { "Výška stropu: {0} m", "Ceiling height: {0} m" } },
+        { "roomHint", new[] { "Stěna za DJ stolem stojí na místě, hloubka se přidává směrem k hostům. Světla ani kalibrace hlav se tím nezmění.", "The wall behind the DJ table stays in place and depth is added towards the guests. Fixtures and head calibration are not affected." } },
+        { "roomSaved", new[] { "Uložené sály", "Saved rooms" } },
+        { "roomSave", new[] { "Uložit sál", "Save room" } },
+        { "roomSavedMsg", new[] { "Sál uložen: {0}", "Room saved: {0}" } },
+        { "roomNone", new[] { "Zatím žádné. Pojmenuj sál třeba podle akce a ulož ho.", "None yet. Name the room, for example after the event, and save it." } },
+        { "roomDims", new[] { "{0} × {1} m, strop {2} m", "{0} × {1} m, ceiling {2} m" } },
+        { "roomDefault", new[] { "Výchozí rozměry", "Default size" } },
+
+        // Kontrolka DMX
+        { "monitorTitle", new[] { "Kontrolka DMX", "DMX monitor" } },
+        { "monFixtures", new[] { "Světla", "Fixtures" } },
+        { "monChannels", new[] { "Kanály", "Channels" } },
+        { "monLive", new[] { "data chodí", "receiving data" } },
+        { "monZeros", new[] { "samé nuly", "all zeros" } },
+        { "monAddress", new[] { "U{0}, adresy {1}", "U{0}, addresses {1}" } },
+        { "monSilent", new[] { "Na universe {0} nic nechodí.", "Nothing is arriving on universe {0}." } },
+        { "monAllZeros", new[] { "Data chodí, ale všechny kanály jsou na nule. V SoundSwitchi nejspíš nic nehraje nebo je zapnutý Blackout.", "Data is arriving, but every channel is at zero. SoundSwitch is probably not playing anything, or Blackout is on." } },
+        { "monUnassigned", new[] { "Na adresách {0} chodí data, ale žádné světlo tu není. Přidej ho v Nastavení → Světla, nebo zkontroluj adresu.", "Data is arriving on addresses {0}, but there is no fixture. Add it in Settings → Fixtures, or check the address." } },
+        { "monOk", new[] { "Všechna data patří světlům v sestavě.", "All data belongs to fixtures in the rig." } },
+        { "monHoverHint", new[] { "Najeď myší na kanál a uvidíš, komu patří.", "Point at a channel to see what it belongs to." } },
+        { "monChannel", new[] { "Kanál {0} = {1}", "Channel {0} = {1}" } },
+        { "monChannelOf", new[] { "{0}, kanál {1}", "{0}, channel {1}" } },
+        { "monFree", new[] { "žádné světlo", "no fixture" } },
 
         // Stavová lišta
         { "live", new[] { "LIVE", "LIVE" } },

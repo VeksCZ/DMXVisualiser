@@ -22,6 +22,7 @@ public partial class VisualizerMenu
             bool was = eOn[i];
             eOn[i] = GUILayout.Toggle(eOn[i], GUIContent.none, sToggle, GUILayout.Width(20 * k));
             if (eOn[i] != was) PreviewVisibility();
+            DrawEditorDot(i);
             string label = eName[i] + (Overlap(i) != null || stFixtures[i].Profile == null ? "   ⚠" : "");
             bool sel = selFixture == i;
             if (GUILayout.Toggle(sel, label, sListItem) && !sel)
@@ -70,6 +71,11 @@ public partial class VisualizerMenu
         if (Event.current.type == EventType.Repaint && popup == 3) popupAnchor = ToScreen(GUILayoutUtility.GetLastRect());
         if (GUILayout.Button(Loc.T("rigFolder"), sButton)) OpenFolder(RigsDir);
         GUILayout.EndHorizontal();
+
+        // Světla a adresy rovnou z projektu SoundSwitche na tomto počítači
+        GUILayout.Space(4 * k);
+        if (GUILayout.Button(Loc.T("ssImport"), sButton)) { if (popup == 4) popup = 0; else OpenSoundSwitchPicker(); }
+        if (Event.current.type == EventType.Repaint && popup == 4) popupAnchor = ToScreen(GUILayoutUtility.GetLastRect());
 
         // Profily světel (JSON) – vlastní světla bez nového buildu
         GUILayout.Space(4 * k);

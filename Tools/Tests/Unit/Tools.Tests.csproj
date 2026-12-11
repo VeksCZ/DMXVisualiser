@@ -15,6 +15,8 @@
     <Compile Include="../../../Assets/Visualizer/Scripts/Core/NetDiagnosis.cs" Link="NetDiagnosis.cs" />
     <Compile Include="../../../Assets/Visualizer/Scripts/Core/AdaptiveQuality.cs" Link="AdaptiveQuality.cs" />
     <Compile Include="../../../Assets/Visualizer/Scripts/Core/WindowPlacement.cs" Link="WindowPlacement.cs" />
+    <Compile Include="../../../Assets/Visualizer/Scripts/Core/SoundSwitchProject.cs" Link="SoundSwitchProject.cs" />
+    <Compile Include="../../../Assets/Visualizer/Scripts/Core/ChannelMonitor.cs" Link="ChannelMonitor.cs" />
     <Compile Include="../../../Assets/Visualizer/Scripts/Core/ErrorLogThrottle.cs" Link="ErrorLogThrottle.cs" />
   </ItemGroup>
 

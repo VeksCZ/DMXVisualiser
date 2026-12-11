@@ -26,9 +26,9 @@ public partial class VisualizerMenu : MonoBehaviour
     float msgTime;
 
     // Okna
-    const int WinPanel = 0, WinSettings = 1, WinControls = 2, WinUpdates = 3, WinAbout = 4;
-    readonly bool[] winOpen = new bool[5];
-    readonly Rect[] winRect = new Rect[5];
+    const int WinPanel = 0, WinSettings = 1, WinControls = 2, WinUpdates = 3, WinAbout = 4, WinMonitor = 5;
+    readonly bool[] winOpen = new bool[6];
+    readonly Rect[] winRect = new Rect[6];
 
     // Dialog Nastavení – rozpracované hodnoty, potvrdí se OK / Použít
     int settingsTab;
@@ -51,7 +51,7 @@ public partial class VisualizerMenu : MonoBehaviour
     int selectIndex, selectFor;
     Vector2 lightsScroll, detailScroll, pickScroll;
     bool rigDirty;                 // seznam v dialogu se změnil – náhled ve scéně postavit znovu
-    int popup;                     // 0 = nic, 1 = režim kanálů, 2 = přidat světlo, 3 = import sestavy
+    int popup;                     // 0 = nic, 1 = režim kanálů, 2 = přidat světlo, 3 = import sestavy, 4 = projekt SoundSwitche
     Rect popupAnchor;
     string rigName = "";
     string[] rigFiles;
@@ -65,8 +65,8 @@ public partial class VisualizerMenu : MonoBehaviour
 
     float k = 1f;
     bool stylesReady;
-    GUIStyle sBar, sBarItem, sDrop, sDropItem, sWin, sWinTitle, sClose, sMin, sMini, sLabel, sHead, sDim, sWarn, sButton, sBig, sTab, sField, sToggle, sStatus, sListItem, sSelect;
-    string[] winTitles = new string[5];
+    GUIStyle sBar, sBarItem, sDrop, sDropItem, sWin, sWinTitle, sClose, sMin, sMini, sLabel, sHead, sDim, sWarn, sButton, sBig, sTab, sField, sToggle, sStatus, sListItem, sSelect, sDot;
+    string[] winTitles = new string[6];
     Texture2D tBar, tDrop, tWin, tHover, tOn, tStatus, tTabOn, tCloseHover;
 
     bool IsFullscreen => Screen.fullScreenMode != FullScreenMode.Windowed;
@@ -93,16 +93,8 @@ public partial class VisualizerMenu : MonoBehaviour
         Application.runInBackground = true;
         Application.targetFrameRate = VRRig.IsVR ? -1 : 60;   // v brýlích určuje snímky headset (72–120 Hz)
 
-        float back = -scene.roomDepth * 0.5f;
-        float front = -back;
-        float rig = back + 1.3f;
-        cams = new[]
-        {
-            new Cam { key = "camHost",  pos = new Vector3(0, 1.7f, front - 1.5f),               look = new Vector3(0, 1.6f, rig) },
-            new Cam { key = "camFloor", pos = new Vector3(1.8f, 1.7f, rig + 6.5f),              look = new Vector3(0, 1.6f, rig) },
-            new Cam { key = "camDJ",    pos = new Vector3(0, 1.75f, rig + 1.1f),                look = new Vector3(0, 1.0f, front) },
-            new Cam { key = "camTop",   pos = new Vector3(0, scene.ceiling - 0.15f, rig + 4.5f), look = new Vector3(0, 0f, rig + 1.2f) },
-        };
+        scene.SetRoom(s.roomWidth, s.roomDepth, s.roomHeight);
+        BuildCameras();
 
         ApplyToPatch();
         if (patch != null && s.hazeDensity >= 0f) patch.hazeDensity = Mathf.Clamp01(s.hazeDensity);
@@ -128,6 +120,7 @@ public partial class VisualizerMenu : MonoBehaviour
         }
 
         RescueWindow();
+        UpdateMonitor();
 
         if (GUIUtility.keyboardControl != 0) return;   // píše se do textového pole
 #if ENABLE_INPUT_SYSTEM
@@ -188,6 +181,7 @@ public partial class VisualizerMenu : MonoBehaviour
     void ApplyVisibility()
     {
         if (scene == null || patch == null) return;
+        ShowRoom(s.roomWidth, s.roomDepth, s.roomHeight);
         rigDirty = false;
         scene.Rebuild(patch.fixtures);
     }
@@ -231,6 +225,7 @@ public partial class VisualizerMenu : MonoBehaviour
         stUpdates = s.checkUpdatesOnStart;
         stFixtures = CloneList(s.fixtures);
         LoadEditor();
+        LoadRoomEditor();
         settingsError = null;
         rigDirty = true;
         popup = 0;
@@ -352,6 +347,9 @@ public partial class VisualizerMenu : MonoBehaviour
         s.fixtures = CloneList(stFixtures);
         s.showStatusBar = stStatus;
         s.checkUpdatesOnStart = stUpdates;
+        s.roomWidth = stRoomW; s.roomDepth = stRoomD; s.roomHeight = stRoomH;
+        s.roomName = stRoomName.Trim();
+        ShowRoom(stRoomW, stRoomD, stRoomH);
         Loc.En = stEn;
         s.language = stEn ? "en" : "cs";
         ApplyToPatch();
@@ -449,12 +447,18 @@ public partial class VisualizerMenu : MonoBehaviour
         s.Save();
     }
 
+    void ToggleMonitor()
+    {
+        if (winOpen[WinMonitor]) winOpen[WinMonitor] = false;
+        else OpenWindow(WinMonitor);
+    }
+
     void OpenWindow(int w)
     {
         winOpen[w] = true;
         if (winRect[w].width < 1)
         {
-            float width = w == WinSettings ? 720 : w == WinPanel ? 340 : 440;
+            float width = w == WinSettings ? 720 : w == WinMonitor ? 760 : w == WinPanel ? 340 : 440;
             float x = w == WinPanel ? 16 * k : 380 * k;
             winRect[w] = new Rect(x, 40 * k, width * k, 10);
         }
@@ -520,6 +524,7 @@ public partial class VisualizerMenu : MonoBehaviour
                 break;
             case 1:
                 l.Add(It(Loc.T("panelMenu"), TogglePanel, null, winOpen[WinPanel]));
+                l.Add(It(Loc.T("monitorMenu"), ToggleMonitor, null, winOpen[WinMonitor]));
                 l.Add(It(Loc.T("fullscreen"), ToggleFullscreen, "F11", IsFullscreen));
                 l.Add(It(Loc.T("freeze"), ToggleFreeze, "F10", patch != null && patch.frozen));
                 break;
@@ -613,6 +618,8 @@ public partial class VisualizerMenu : MonoBehaviour
         sListItem = new GUIStyle(sDropItem) { fixedHeight = 24 * k };
         sListItem.onNormal.background = sListItem.onHover.background = sListItem.onActive.background = tTabOn;
         sListItem.onNormal.textColor = sListItem.onHover.textColor = Color.white;
+        sDot = new GUIStyle { fontSize = fs, alignment = TextAnchor.MiddleCenter, fixedHeight = 24 * k };
+        sDot.normal.textColor = Color.white;
         sSelect = new GUIStyle(GUI.skin.button) { fontSize = fs, alignment = TextAnchor.MiddleLeft, fixedHeight = 24 * k, padding = new RectOffset((int)(8 * k), (int)(8 * k), 0, 0) };
 
         sStatus = new GUIStyle { fontSize = Mathf.RoundToInt(12 * k), alignment = TextAnchor.MiddleLeft, padding = new RectOffset((int)(10 * k), (int)(10 * k), 0, 0), richText = true };
@@ -632,7 +639,7 @@ public partial class VisualizerMenu : MonoBehaviour
         if (openMenu >= 0 && e.type == EventType.MouseDown && !dropRect.Contains(e.mousePosition) && !new Rect(0, 0, Screen.width, BarH).Contains(e.mousePosition))
             openMenu = -1;
 
-        string[] titles = { Loc.T("panelTitle"), Loc.T("settingsTitle"), Loc.T("controlsTitle"), Loc.T("updatesTitle"), Loc.T("aboutTitle") };
+        string[] titles = { Loc.T("panelTitle"), Loc.T("settingsTitle"), Loc.T("controlsTitle"), Loc.T("updatesTitle"), Loc.T("aboutTitle"), Loc.T("monitorTitle") };
         winTitles = titles;
         for (int w = 0; w < winOpen.Length; w++)
         {
@@ -770,6 +777,7 @@ public partial class VisualizerMenu : MonoBehaviour
             case WinSettings: DrawSettings(); break;
             case WinControls: GUILayout.Label(Loc.T("controlsText"), sLabel); break;
             case WinUpdates: DrawUpdates(); break;
+            case WinMonitor: DrawMonitor(); break;
             case WinAbout: GUILayout.Label(Loc.F("aboutText", Application.version), sLabel); break;
         }
         GUI.DragWindow(new Rect(0, 0, 10000, 30 * k));
@@ -893,6 +901,7 @@ public partial class VisualizerMenu : MonoBehaviour
         GUILayout.BeginHorizontal();
         if (GUILayout.Toggle(settingsTab == 0, Loc.T("tabGeneral"), sTab)) settingsTab = 0;
         if (GUILayout.Toggle(settingsTab == 1, Loc.T("tabLights"), sTab)) settingsTab = 1;
+        if (GUILayout.Toggle(settingsTab == 4, Loc.T("tabRoom"), sTab)) settingsTab = 4;
         if (GUILayout.Toggle(settingsTab == 2, Loc.T("tabArtNet"), sTab)) settingsTab = 2;
         if (quest != null && GUILayout.Toggle(settingsTab == 3, Loc.T("tabQuest"), sTab)) settingsTab = 3;
         GUILayout.EndHorizontal();
@@ -919,6 +928,10 @@ public partial class VisualizerMenu : MonoBehaviour
         else if (settingsTab == 1)
         {
             DrawLightsEditor();
+        }
+        else if (settingsTab == 4)
+        {
+            DrawRoom();
         }
         else if (settingsTab == 3 && quest != null)
         {
@@ -996,6 +1009,11 @@ public partial class VisualizerMenu : MonoBehaviour
             profs = ProfileLibrary.All;
             foreach (var p in profs) labels.Add((p.IsProp ? "▫  " : p.IsHazer ? "≈  " : "•  ") + p.Label);
         }
+        else if (popup == 4)
+        {
+            if (ssItems.Count == 0) labels.Add(Loc.T("ssNone"));
+            else foreach (var it in ssItems) labels.Add(SsLabel(it));
+        }
         else
         {
             if (rigFiles == null || rigFiles.Length == 0) labels.Add(Loc.T("rigNone"));
@@ -1011,8 +1029,10 @@ public partial class VisualizerMenu : MonoBehaviour
         {
             var r = new Rect(0, 2 * k + j * ih, w - 18 * k, ih);
             if (!GUI.Button(r, labels[j], sDropItem)) continue;
+            int popupWas = popup;
             popup = 0;
-            if (profs != null) AddFixture(profs[j]);
+            if (popupWas == 4) { if (j < ssItems.Count) ImportSoundSwitch(ssItems[j]); }
+            else if (profs != null) AddFixture(profs[j]);
             else if (rigFiles != null && j < rigFiles.Length) ImportRig(rigFiles[j]);
         }
         GUI.EndScrollView();
