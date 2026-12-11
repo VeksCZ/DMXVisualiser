@@ -127,6 +127,8 @@ public partial class VisualizerMenu : MonoBehaviour
             ppsTimer = 0f;
         }
 
+        RescueWindow();
+
         if (GUIUtility.keyboardControl != 0) return;   // píše se do textového pole
 #if ENABLE_INPUT_SYSTEM
         var kb = Keyboard.current;
@@ -401,7 +403,7 @@ public partial class VisualizerMenu : MonoBehaviour
     // Fullscreen vždy v nativním rozlišení monitoru; ovládací panel zůstane otevřený.
     void GoFullscreen()
     {
-        if (!IsFullscreen) { s.windowWidth = Screen.width; s.windowHeight = Screen.height; }
+        if (!IsFullscreen && Screen.width >= 640 && Screen.height >= 360) { s.windowWidth = Screen.width; s.windowHeight = Screen.height; }
         var d = Display.main;
         int w = d.systemWidth > 0 ? d.systemWidth : Screen.currentResolution.width;
         int h = d.systemHeight > 0 ? d.systemHeight : Screen.currentResolution.height;
@@ -596,8 +598,8 @@ public partial class VisualizerMenu : MonoBehaviour
         sHead = new GUIStyle(sLabel) { fontStyle = FontStyle.Bold };
         sDim = new GUIStyle(sLabel) { fontSize = Mathf.RoundToInt(12 * k) };
         sDim.normal.textColor = dim;
-        sWarn = new GUIStyle(sDim);
-        sWarn.normal.textColor = new Color(1f, 0.6f, 0.45f);
+        sWarn = new GUIStyle(sLabel);
+        sWarn.normal.textColor = new Color(1f, 0.9f, 0.62f);   // světlá jantarová – červená se na tmavém pozadí špatně četla
         sButton = new GUIStyle(GUI.skin.button) { fontSize = fs, fixedHeight = 26 * k };
         sBig = new GUIStyle(sButton) { fixedHeight = 32 * k, fontStyle = FontStyle.Bold };
         sTab = new GUIStyle(sButton);
@@ -722,7 +724,8 @@ public partial class VisualizerMenu : MonoBehaviour
         if (!s.showStatusBar) return;
         bool has = artnet != null && artnet.HasData;
         bool demo = patch != null && patch.forceDemo;
-        string state = demo || !has ? "<color=#f0b040>◐ " + Loc.T("demo") + "</color>" : "<color=#4be07a>● " + Loc.T("live") + "</color>";
+        string state = demo ? "<color=#f0b040>◐ " + Loc.T("demo") + "</color>"
+                     : !has ? "<color=#f0b040>◐ " + Loc.T("noData").ToUpper() + "</color>" : "<color=#4be07a>● " + Loc.T("live") + "</color>";
 
         var unis = new SortedSet<int>();
         if (patch != null) foreach (var f in patch.fixtures) unis.Add(f.universe);

@@ -263,7 +263,7 @@ public class VRMenu : MonoBehaviour
                   : Loc.T("demoRunning");
         if (wrist != null)
         {
-            wrist.text = live ? "• LIVE" : "• DEMO";
+            wrist.text = live ? "• LIVE" : app.DemoForced ? "• DEMO" : "• " + Loc.T("noData").ToUpper();
             wrist.color = live ? new Color(0.35f, 0.95f, 0.5f) : new Color(1f, 0.72f, 0.25f);
         }
         if (!open) return;

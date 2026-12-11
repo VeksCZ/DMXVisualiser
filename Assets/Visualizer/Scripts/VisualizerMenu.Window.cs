@@ -12,6 +12,9 @@ public partial class VisualizerMenu
     void CaptureWindow()
     {
         if (!WindowFeatures || s == null) return;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        if (WindowRescue.Unusable()) return;      // minimalizované okno hlásí pozici −32000
+#endif
         try
         {
             s.displayName = Screen.mainWindowDisplayInfo.name ?? "";
@@ -23,6 +26,22 @@ public partial class VisualizerMenu
             }
         }
         catch (Exception e) { Debug.LogWarning("CaptureWindow: " + e.Message); }
+    }
+
+    // Jednou za sekundu: okno, které zůstalo mimo obrazovku, vrátit na hlavní monitor (dvě kontroly po sobě, ať se neplete do přechodů).
+    float nextRescue;
+    int lostCount;
+
+    void RescueWindow()
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        if (!WindowFeatures || s == null || IsFullscreen || Time.unscaledTime < nextRescue) return;
+        nextRescue = Time.unscaledTime + 1f;
+        lostCount = WindowRescue.Unusable() && !WindowRescue.Minimized() ? lostCount + 1 : 0;
+        if (lostCount < 2) return;
+        lostCount = 0;
+        if (WindowRescue.Check(s.windowWidth, s.windowHeight)) Debug.Log("Okno bylo mimo obrazovku – vráceno na hlavní monitor.");
+#endif
     }
 
     // Po startu: okno zpátky na uložený monitor a místo (jen když je pozice na monitoru vidět).
