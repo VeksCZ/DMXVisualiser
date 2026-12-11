@@ -9,16 +9,16 @@ using UnityEngine.UI;
 // Na levém zápěstí je štítek se stavem (LIVE / DEMO).
 public class VRMenu : MonoBehaviour
 {
-    const float W = 600f, H = 740f, Scale = 0.001f; // 0,6 × 0,74 m
+    const float W = 600f, H = 814f, Scale = 0.001f; // 0,6 × 0,81 m
 
-    class Btn { public RectTransform rt; public Image img; public Text label; public Action act; }
+    class Btn { public RectTransform rt; public Image img; public Text label; public Action act; public bool disabled; }
 
     VRRig rig;
     VisualizerMenu app;
     VREnvironment env;
-    Btn envVirtual, envScan, passBtn;
+    Btn envVirtual, envScan, passBtn, heightDown, heightUp, heightReset;
     RectTransform panel;
-    Text status, hazeText, lightText, demoLabel, feedback, wrist;
+    Text status, hazeText, lightText, heightText, demoLabel, feedback, wrist;
     readonly List<Btn> buttons = new List<Btn>();
     readonly List<Btn> camButtons = new List<Btn>();
     InputAction menuBtn, trigger;
@@ -33,6 +33,7 @@ public class VRMenu : MonoBehaviour
     static readonly Color cBtn = new Color(0.18f, 0.2f, 0.25f, 1f);
     static readonly Color cHover = new Color(0.25f, 0.45f, 0.85f, 1f);
     static readonly Color cOn = new Color(0.2f, 0.55f, 0.3f, 1f);
+    static readonly Color cOff = new Color(0.12f, 0.13f, 0.15f, 1f);
 
     void Start()
     {
@@ -140,8 +141,15 @@ public class VRMenu : MonoBehaviour
         passBtn = Button(panel, "", 24, 526, hw, 60, () => env?.SetPassthrough(!env.Passthrough), 22);
         Button(panel, Loc.T("vrPlace"), 34 + hw, 526, hw, 60, () => { SetOpen(false); env?.StartPlacement(); }, 22);
 
-        Button(panel, Loc.T("vrCalib"), 24, 610, W - 48, 64, Calibrate, 22);
-        feedback = Label(panel, "", 24, 680, W - 48, 50, 20, TextAnchor.MiddleCenter);
+        // Výška pohledu (jen ve virtuálním sále; v passthrough musí svět sedět na skutečnou podlahu)
+        Label(panel, Loc.T("vrHeight"), 24, 600, 200, 60, 24);
+        heightDown = Button(panel, "−", 230, 600, 70, 60, () => rig?.AddHeight(-0.1f), 34);
+        heightText = Label(panel, "", 304, 600, 130, 60, 22, TextAnchor.MiddleCenter);
+        heightUp = Button(panel, "+", 438, 600, 70, 60, () => rig?.AddHeight(0.1f), 34);
+        heightReset = Button(panel, "0", 514, 600, 62, 60, () => rig?.SetHeight(0f), 26);
+
+        Button(panel, Loc.T("vrCalib"), 24, 684, W - 48, 64, Calibrate, 22);
+        feedback = Label(panel, "", 24, 754, W - 48, 50, 20, TextAnchor.MiddleCenter);
     }
 
     void BuildRay()
@@ -186,6 +194,7 @@ public class VRMenu : MonoBehaviour
             f.Normalize();
             panel.position = rig.Head.position + f * 0.7f - Vector3.up * 0.05f;
             panel.rotation = Quaternion.LookRotation(f, Vector3.up);
+            env?.ProbeRoom();
             Refresh();
         }
     }
@@ -225,7 +234,7 @@ public class VRMenu : MonoBehaviour
                 dot.position = p - panel.forward * 0.002f;
                 foreach (var b in buttons)
                 {
-                    if (!b.rt.gameObject.activeInHierarchy) continue;
+                    if (!b.rt.gameObject.activeInHierarchy || b.disabled) continue;
                     Vector3 bp = b.rt.InverseTransformPoint(p);
                     if (b.rt.rect.Contains(new Vector2(bp.x, bp.y))) { hit = b; break; }
                 }
@@ -258,16 +267,29 @@ public class VRMenu : MonoBehaviour
             wrist.color = live ? new Color(0.35f, 0.95f, 0.5f) : new Color(1f, 0.72f, 0.25f);
         }
         if (!open) return;
-        status.text = st + "\n" + Mathf.RoundToInt(app.Fps) + " FPS" + (env != null && env.Passthrough ? "   •   Passthrough: " + env.Diag : "");
+        status.text = st + "\n" + Mathf.RoundToInt(app.Fps) + " FPS" + (QualityGovernor.Level > 0 ? "   •   " + Loc.F("autoQuality", QualityGovernor.Level) : "") + (env != null && env.Passthrough ? "   •   Passthrough: " + env.Diag : "");
         status.color = live ? new Color(0.6f, 1f, 0.7f) : new Color(1f, 0.82f, 0.5f);
         // bez úvodního symbolu (▶/■ ve vestavěném fontu nemusí být)
         demoLabel.text = System.Text.RegularExpressions.Regex.Replace(app.DemoForced ? Loc.T("stopDemo") : Loc.T("startDemo"), @"^[^\p{L}]+", "");
         hazeText.text = app.HazePct + " %";
         lightText.text = app.RoomLightPct + " %";
+        if (rig != null)
+        {
+            bool locked = env != null && (env.Passthrough || env.ScannedRoom);
+            heightDown.disabled = heightUp.disabled = heightReset.disabled = locked;
+            heightText.text = locked ? Loc.T("vrHeightLocked") : (rig.HeightOffset >= 0 ? "+" : "−") + Mathf.Abs(rig.HeightOffset).ToString("0.0") + " m";
+        }
         if (env != null)
         {
             passBtn.label.text = "Passthrough: " + (env.Passthrough ? Loc.T("vrOn") : Loc.T("vrOff"));
-            envScan.label.text = Loc.T("vrEnvScan") + (env.ScannedRoom ? "  (" + env.PlaneCount + ")" : "");
+            // bez naskenované místnosti je tlačítko vypnuté, s ní ukazuje počet ploch
+            bool none = env.Room == VREnvironment.RoomState.None && !env.ScannedRoom;
+            envScan.disabled = none;
+            if (none) envScan.label.text = Loc.T("vrEnvScanNone");
+            else if (env.Room == VREnvironment.RoomState.Searching) envScan.label.text = Loc.T("vrEnvScan") + "  (" + Loc.T("vrEnvSearching") + ")";
+            else if (env.Room == VREnvironment.RoomState.Found) envScan.label.text = Loc.T("vrEnvScan") + "  (" + (env.ScannedRoom ? env.PlaneCount : env.RoomPlaneCount) + ")";
+            else envScan.label.text = Loc.T("vrEnvScan");
+            envScan.label.color = none ? new Color(1, 1, 1, 0.4f) : Color.white;
         }
         if (Time.unscaledTime > feedbackUntil) feedback.text = "";
         RefreshColors();
@@ -275,7 +297,7 @@ public class VRMenu : MonoBehaviour
 
     void RefreshColors()
     {
-        foreach (var b in buttons) b.img.color = b == hover ? cHover : cBtn;
+        foreach (var b in buttons) b.img.color = b.disabled ? cOff : b == hover ? cHover : cBtn;
         if (app != null)
             for (int i = 0; i < camButtons.Count; i++)
                 if (camButtons[i] != hover && app.CurrentCamera == i) camButtons[i].img.color = cOn;

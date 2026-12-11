@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -56,6 +57,13 @@ public class DmxPatch : MonoBehaviour
     public DemoDriver demo;
     [Tooltip("Ignorovat Art-Net a pouštět demo")]
     public bool forceDemo;
+    [Tooltip("Zmrazit scénu: data se nepřebírají (F10)")]
+    public bool frozen;
+    [Tooltip("Po výpadku dat držet poslední stav tolik sekund, pak 2 s ztlumit (0 = hned tma)")]
+    public float holdSeconds = 3f;
+    const float FadeSeconds = 2f;
+    float lastLive = -999f;
+    readonly byte[] fadeBuf = new byte[512];
 
     [HideInInspector] public List<FixtureEntry> fixtures = new List<FixtureEntry>();
 
@@ -67,8 +75,10 @@ public class DmxPatch : MonoBehaviour
     [Range(0, 1)] public float hazeDensity = 0.3f; // počáteční stav sálu
     public float hazeToBeam = 2.5f;                // převod hustoty na viditelnost paprsků
 
-    readonly byte[][] uniBuf = new byte[16][];
-    readonly int[] uniFrame = new int[16];
+    readonly Dictionary<int, byte[]> uniBuf = new Dictionary<int, byte[]>();
+    readonly Dictionary<int, int> uniFrame = new Dictionary<int, int>();
+    readonly HashSet<int> usedUniverses = new HashSet<int>();
+    float nextUniverseSync;
 
     void Start()
     {
@@ -80,22 +90,40 @@ public class DmxPatch : MonoBehaviour
     void Update()
     {
         if (artnet == null || scene == null) return;
+        SyncUniverses();
+        if (frozen) return;
         bool live = artnet.HasData && !forceDemo;
+        if (live) lastLive = Time.unscaledTime;
+        float quiet = Time.unscaledTime - lastLive;
+        // krátký výpadek dat (Wi-Fi, přepnutí songu): světla chvíli drží poslední stav a pak se plynule ztlumí
+        bool holding = !live && !forceDemo && holdSeconds > 0f && quiet < holdSeconds + FadeSeconds;
+        float level = holding && quiet > holdSeconds ? Mathf.Clamp01(1f - (quiet - holdSeconds) / FadeSeconds) : 1f;
+        bool testing = testIndex >= 0 && Time.unscaledTime < testUntil && testIndex < scene.instances.Count;
+        if (!testing) testIndex = -1;
         // demo jen na vyžádání; bez Art-Netu a bez dema je na světlech tma a nic se nehýbe
         if (demo != null) demo.enabled = forceDemo;
-        if (!live)
+        if (!live && !holding)
         {
-            if (!forceDemo) foreach (var fi in scene.instances) DmxEngine.Blackout(fi);
+            if (!forceDemo)
+                for (int i = 0; i < scene.instances.Count; i++)
+                {
+                    var fi = scene.instances[i];
+                    if (testing && i == testIndex) ApplyTest(fi, testUntil - Time.unscaledTime);
+                    else DmxEngine.Blackout(fi);
+                }
             return;
         }
 
         float hazeOut = 0f;
-        foreach (var fi in scene.instances)
+        for (int i = 0; i < scene.instances.Count; i++)
         {
+            var fi = scene.instances[i];
             if (fi.profile == null || fi.entry == null || fi.profile.IsProp) continue;
+            if (testing && i == testIndex) { ApplyTest(fi, testUntil - Time.unscaledTime); continue; }
             if (fi.entry.hidden) { DmxEngine.Blackout(fi); continue; }
             var d = Uni(fi.entry.universe - 1);
             if (d == null) continue;
+            if (level < 1f) d = Faded(fi, d, level);
             DmxEngine.Apply(fi, d);
             hazeOut = Mathf.Max(hazeOut, fi.hazeOut);
         }
@@ -107,17 +135,101 @@ public class DmxPatch : MonoBehaviour
         scene.haze = Mathf.Clamp(0.05f + hazeDensity * hazeToBeam, 0f, 3f);
     }
 
+    // Kopie dat s ztlumeným jasem: u světel s dimmerem se ztlumí dimmer, jinak barevné kanály.
+    byte[] Faded(FixtureInstance fi, byte[] src, float level)
+    {
+        var m = fi.profile != null ? fi.profile.Mode(fi.entry.mode) : null;
+        if (m == null || m.controls == null) return src;
+        Buffer.BlockCopy(src, 0, fadeBuf, 0, 512);
+        bool hasDimmer = false;
+        foreach (var c in m.controls) if (c != null && c.fn == "dimmer") { hasDimmer = true; break; }
+        int baseCh = fi.entry.address - 1;
+        foreach (var c in m.controls)
+        {
+            if (c == null || c.ch < 1) continue;
+            bool scale;
+            switch (c.fn)
+            {
+                case "dimmer": scale = true; break;
+                case "red": case "green": case "blue": case "white": case "amber": case "uv": scale = !hasDimmer; break;
+                default: scale = false; break;
+            }
+            int i = baseCh + c.ch - 1;
+            if (scale && i >= 0 && i < 512) fadeBuf[i] = (byte)(fadeBuf[i] * level);
+            else if (c.fn == "pixels")
+            {
+                // pixelový režim tuby: všechny barevné kanály pixelů
+                int n = Mathf.Max(1, c.count) * (string.IsNullOrEmpty(c.layout) ? 3 : c.layout.Length);
+                for (int k = 0; k < n && i + k < 512; k++) if (i + k >= 0) fadeBuf[i + k] = (byte)(fadeBuf[i + k] * level);
+            }
+        }
+        return fadeBuf;
+    }
+
+    // ---- Test světla: vybrané světlo ~4 s bliká bíle (1 Hz), hlavy míří na střed. Ověří adresu a režim bez SoundSwitche. ----
+    const float TestSeconds = 4f;
+    int testIndex = -1;
+    float testUntil;
+    readonly byte[] testBuf = new byte[512];
+
+    public void TestFixture(int index)
+    {
+        if (scene == null || index < 0 || index >= scene.instances.Count) return;
+        testIndex = index;
+        testUntil = Time.unscaledTime + TestSeconds;
+    }
+
+    void ApplyTest(FixtureInstance fi, float remaining)
+    {
+        var p = fi.profile;
+        var m = p != null ? p.Mode(fi.entry.mode) : null;
+        if (m == null || m.controls == null) return;
+        Array.Clear(testBuf, 0, 512);
+        bool on = Mathf.Repeat(TestSeconds - remaining, 1f) < 0.5f;
+        int baseCh = fi.entry.address - 1;
+        foreach (var c in m.controls)
+        {
+            if (c == null || c.ch < 1) continue;
+            int i = baseCh + c.ch - 1;
+            if (i < 0 || i >= 512) continue;
+            switch (c.fn)
+            {
+                case "dimmer": case "red": case "green": case "blue": case "white": case "haze":
+                    testBuf[i] = on ? (byte)255 : (byte)0; break;
+                case "shutter":
+                {
+                    var open = c.ranges != null ? Array.Find(c.ranges, r => r != null && r.type == "open") : null;
+                    testBuf[i] = open != null ? (byte)((open.from + open.to) / 2) : (byte)255;
+                    break;
+                }
+                case "pan": case "tilt": testBuf[i] = 128; break;
+            }
+        }
+        DmxEngine.Apply(fi, testBuf);
+    }
+
+    // Přijímač se jednou za sekundu dozví, která universa patch používá (ArtPollReply, sACN multicast).
+    void SyncUniverses()
+    {
+        if (Time.unscaledTime < nextUniverseSync) return;
+        nextUniverseSync = Time.unscaledTime + 1f;
+        usedUniverses.Clear();
+        foreach (var f in fixtures)
+            if (f != null && f.Profile != null && !f.Profile.IsProp) usedUniverses.Add(f.universe - 1);
+        artnet.SetUniverses(usedUniverses);
+    }
+
     // Každé universe se z přijímače kopíruje nejvýš jednou za snímek.
     byte[] Uni(int u)
     {
-        if (u < 0 || u >= uniBuf.Length) return null;
-        if (uniBuf[u] == null) { uniBuf[u] = new byte[512]; uniFrame[u] = -1; }
+        if (u < 0 || u >= UniverseStore.MaxUniverses) return null;
+        if (!uniBuf.TryGetValue(u, out var buf)) { buf = new byte[512]; uniBuf[u] = buf; uniFrame[u] = -1; }
         if (uniFrame[u] != Time.frameCount)
         {
-            artnet.GetUniverse(u, uniBuf[u]);
+            artnet.GetUniverse(u, buf);
             uniFrame[u] = Time.frameCount;
         }
-        return uniBuf[u];
+        return buf;
     }
 
     // Kalibrace "aktuální pozice ze SS = bod target" (typicky střed parketu).
