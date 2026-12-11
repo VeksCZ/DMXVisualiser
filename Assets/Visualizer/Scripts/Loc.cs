@@ -34,7 +34,7 @@ public static class Loc
         { "camTop", new[] { "Shora", "Top" } },
         { "startDemo", new[] { "▶  Spustit demo", "▶  Start demo" } },
         { "stopDemo", new[] { "■  Zastavit demo", "■  Stop demo" } },
-        { "demoHint", new[] { "Demo běží samo, dokud nepřijdou data ze SoundSwitche.", "The demo runs by itself until data arrives from SoundSwitch." } },
+        { "demoHint", new[] { "Demo rozhýbe světla i bez SoundSwitche.", "The demo moves the lights even without SoundSwitch." } },
         { "hazeLive", new[] { "Haze v sále: {0} %", "Haze in the room: {0} %" } },
         { "roomLight", new[] { "Světlo v sále: {0} %", "Room light: {0} %" } },
         { "vrLight", new[] { "Světlo", "Light" } },
@@ -42,7 +42,7 @@ public static class Loc
         { "vrHeightLocked", new[] { "zamčeno", "locked" } },
         { "hazeDemo", new[] { "Viditelnost paprsků (haze): {0} %", "Beam visibility (haze): {0} %" } },
         { "liveFrom", new[] { "Přijímám data od {0}", "Receiving data from {0}" } },
-        { "demoRunning", new[] { "Běží demo – žádná data", "Demo running – no data" } },
+        { "demoRunning", new[] { "Žádná data", "No data" } },
         { "demoManual", new[] { "Běží demo (spuštěné ručně)", "Demo running (started manually)" } },
 
         // Nastavení
@@ -181,7 +181,7 @@ public static class Loc
         { "diagNoInterface", new[] { "Počítač nemá aktivní síť. Připoj se k Wi-Fi nebo kabelu, aplikace se sama napojí.", "This computer has no active network. Connect to Wi-Fi or a cable – the app will pick it up by itself." } },
         { "diagWaiting", new[] { "Čekám na SoundSwitch…", "Waiting for SoundSwitch…" } },
         { "diagNoTraffic", new[] { "Ze SoundSwitche nic nedorazilo. Zkontroluj: 1) SoundSwitch běží a má zapnutý Art-Net, 2) je ve stejné síti, 3) firewall povoluje aplikaci v privátní síti (UDP 6454).", "Nothing has arrived from SoundSwitch. Check: 1) SoundSwitch is running with Art-Net enabled, 2) it is on the same network, 3) the firewall allows the app on private networks (UDP 6454)." } },
-        { "diagPolled", new[] { "SoundSwitch aplikaci vidí, ale neposílá DMX. V SoundSwitchi přiřaď zařízení „DJ Visualizer“ universe a zapni výstup (Universe One…).", "SoundSwitch sees the app but sends no DMX. In SoundSwitch assign a universe to the \"DJ Visualizer\" device and enable the output." } },
+        { "diagPolled", new[] { "SoundSwitch aplikaci vidí, ale neposílá DMX. V SoundSwitchi otevři Preferences → Hardware a u zařízení „DJ Visualizer“ znovu vyber Assign Universe, i když už je vybrané.", "SoundSwitch sees the app but sends no DMX. In SoundSwitch open Preferences → Hardware and select Assign Universe again for the \"DJ Visualizer\" device, even if it is already selected." } },
         { "diagStopped", new[] { "Data přestala chodit. Zkontroluj, že SoundSwitch běží a výstup Art-Net není vypnutý (nebo Blackout/pauza).", "Data stopped arriving. Check that SoundSwitch is running and the Art-Net output is not off (or paused)." } },
         { "autoQuality", new[] { "Kvalita ↓{0}", "Quality ↓{0}" } },
         { "updateCorrupt", new[] { "Stažený soubor je poškozený nebo neúplný – aktualizace se neprovedla, aplikace běží dál. Zkus to znovu.", "The downloaded file is corrupt or incomplete – nothing was changed, the app keeps running. Try again." } },

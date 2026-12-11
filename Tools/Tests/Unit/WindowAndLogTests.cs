@@ -58,6 +58,25 @@ public class WindowPlacementTests
     }
 
     [Fact]
+    public void MinimizedPositionIsLost()
+    {
+        // skutečný stav z DJ PC: okno není minimalizované, ale leží na −32000 a má 160×40
+        Assert.True(WindowPlacement.IsLost(-32000, -32000, 160, 40, 0, 0, 3840, 1080));
+        Assert.True(WindowPlacement.IsLost(-32000, -32000, 1616, 939, 0, 0, 3840, 1080));
+        Assert.True(WindowPlacement.IsLost(100, 100, 160, 40, 0, 0, 3840, 1080));
+    }
+
+    [Fact]
+    public void WindowOnAnyMonitorIsNotLost()
+    {
+        Assert.False(WindowPlacement.IsLost(120, 60, 1616, 939, 0, 0, 3840, 1080));
+        Assert.False(WindowPlacement.IsLost(2032, 81, 1616, 939, 0, 0, 3840, 1080));        // druhý monitor
+        Assert.False(WindowPlacement.IsLost(-8, -8, 1936, 1048, 0, 0, 1920, 1080));         // maximalizované
+        Assert.False(WindowPlacement.IsLost(-1800, 60, 1616, 939, -1920, 0, 3840, 1080));   // monitor vlevo od hlavního
+        Assert.False(WindowPlacement.IsLost(0, 0, 1600, 900, 0, 0, 0, 0));                  // neznámá plocha
+    }
+
+    [Fact]
     public void NextDisplayCycles()
     {
         Assert.Equal(1, WindowPlacement.NextIndex(0, 2));

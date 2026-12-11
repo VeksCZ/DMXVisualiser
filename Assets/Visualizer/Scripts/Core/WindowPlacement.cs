@@ -22,6 +22,14 @@ public static class WindowPlacement
         return visibleW >= minVisible;
     }
 
+    // Okno leží celé mimo plochu všech monitorů, nebo z něj zbyl jen proužek po minimalizaci (160×40) → uživatel ho nemá jak otevřít.
+    public static bool IsLost(int x, int y, int w, int h, int deskX, int deskY, int deskW, int deskH)
+    {
+        if (deskW <= 0 || deskH <= 0) return false;
+        if (w <= 200 && h <= 60) return true;
+        return x >= deskX + deskW || y >= deskY + deskH || x + w <= deskX || y + h <= deskY;
+    }
+
     // Další monitor v kruhu (current < 0 = neznámý → první).
     public static int NextIndex(int current, int count) => count <= 0 ? -1 : (current + 1) % count;
 }
