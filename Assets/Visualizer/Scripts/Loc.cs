@@ -53,6 +53,7 @@ public static class Loc
         { "tabRoom", new[] { "Sál", "Room" } },
         { "tabArtNet", new[] { "Art-Net", "Art-Net" } },
         { "tabQuest", new[] { "Quest", "Quest" } },
+        { "lycraCover", new[] { "Návlek (lycra) na stativu", "Cover (lycra) on the stand" } },
         { "propHint", new[] { "Vybavení bez DMX – jen se zobrazuje ve scéně. Hlavy na stole (Pocket Pro) se posadí na rohy zobrazeného stolu.", "Equipment without DMX – shown in the scene only. Pocket Pro heads sit on the corners of the shown table." } },
         { "qTitle", new[] { "Meta Quest – aplikace a nastavení", "Meta Quest – app and settings" } },
         { "qHint", new[] {
@@ -206,6 +207,8 @@ public static class Loc
         { "ssItem", new[] { "{0}  –  {1}  (světel: {2})", "{0}  –  {1}  (fixtures: {2})" } },
         { "ssNone", new[] { "Ve složce Hudba/SoundSwitch není žádný projekt se světly.", "There is no project with fixtures in Music/SoundSwitch." } },
         { "ssImported", new[] { "Načteno světel: {0} z projektu {1}", "Fixtures loaded: {0} from project {1}" } },
+        { "ssNewOff", new[] { ", nová jsou zatím vypnutá: {0}", ", new ones are off for now: {0}" } },
+        { "ssModeKept", new[] { ", u {0} světel zůstal tvůj režim kanálů (SoundSwitch má jiný)", ", your channel mode kept for {0} lights (SoundSwitch has a different one)" } },
         { "ssSkipped", new[] { "Vynechána světla, která vizualizér nezná: {0}", "Skipped fixtures the visualiser does not know: {0}" } },
         { "ssNothing", new[] { "Z projektu nejde načíst žádné světlo. Vizualizér nezná: {0}", "No fixture could be loaded from the project. Unknown to the visualiser: {0}" } },
 

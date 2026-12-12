@@ -206,13 +206,20 @@ public static class DmxEngine
             if (c == null) continue;
             int ch = baseCh + c.ch - 1;
             int v = I(d, ch);
-            if (c.fn == "haze") { fi.hazeOut = Mathf.Max(fi.hazeOut, v / 255f); continue; }
+            if (c.fn == "haze")
+            {
+                // s rozsahy jen zapnuto / vypnuto (fogger), jinak plynulý výkon
+                var hr = ProfileUtil.Find(c.ranges, v);
+                bool ranged = c.ranges != null && c.ranges.Length > 0;
+                fi.hazeOut = Mathf.Max(fi.hazeOut, !ranged ? v / 255f : hr != null && hr.type == "on" ? 1f : 0f);
+                continue;
+            }
             if (c.part < 0 || c.part >= n) continue;
             var A = acc[c.part];
             int s = Mathf.Clamp(c.sub, 0, 3);
             switch (c.fn)
             {
-                case "dimmer": A.hasDimmer = true; A.dimmer = v / 255f; break;
+                case "dimmer": DimmerCtl(c, v, A); break;
                 case "red": A.r[s] = v / 255f; break;
                 case "green": A.g[s] = v / 255f; break;
                 case "blue": A.b[s] = v / 255f; break;
@@ -263,6 +270,18 @@ public static class DmxEngine
 
     static Color Uv(float uv) => new Color(0.35f, 0f, 1f) * uv * 0.6f;
     static Color Mix(Acc A, int s) => VisUtil.RGBWA(A.r[s], A.g[s], A.b[s], A.w[s], A.a[s]) + Uv(A.uv[s]);
+
+    // Stmívač: bez rozsahů 0–255; s rozsahy i strobo na stejném kanálu (GigBAR 2: 0–127 jas, výš strobo)
+    static void DimmerCtl(ProfileControl c, int v, Acc A)
+    {
+        A.hasDimmer = true;
+        A.dimmer = v / 255f;
+        if (c.ranges == null || c.ranges.Length == 0) return;
+        var r = ProfileUtil.Find(c.ranges, v);
+        if (r == null || r.type == "off") { A.dimmer = 0f; return; }
+        A.dimmer = r.type == "level" ? ProfileUtil.Pos(r, v) : 1f;
+        if (r.type == "strobe") A.strobeHz = Mathf.Lerp(r.a, r.b, ProfileUtil.Pos(r, v));
+    }
 
     // Strobo: bez rozsahů 0–9 vypnuto, 10–255 = 1–20 Hz
     static void StrobeCtl(ProfileControl c, int v, Acc A)
@@ -399,8 +418,8 @@ public static class DmxEngine
         c = Program(A, c);
         float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
         p.color = m > 0.001f ? WithAlpha(c / m) : Color.black;
-        p.dimmer = A.dimmer * Mathf.Clamp01(m);
         p.strobeHz = A.strobeHz;
+        p.dimmer = Shutter(A, ref p.strobeHz) * Mathf.Clamp01(m);
     }
 
     static void FinishDerby(Derby dr, Acc A)
@@ -523,8 +542,14 @@ public static class DmxEngine
         }
         if (A.gobo >= 0) h.gobo = A.gobo;
 
-        float dim = A.dimmer;
         h.strobeHz = A.strobeHz;
+        h.dimmer = Shutter(A, ref h.strobeHz);
+    }
+
+    // Jas po závěrce (hlavy, pary), případně nastaví frekvenci stroba
+    static float Shutter(Acc A, ref float strobeHz)
+    {
+        float dim = A.dimmer;
         var r = A.shutter;
         if (r != null)
         {
@@ -532,14 +557,14 @@ public static class DmxEngine
             switch (r.type)
             {
                 case "closed": dim = 0f; break;
-                case "strobe": h.strobeHz = Mathf.Lerp(Or(r.a, 1f), Or(r.b, 20f), pos); break;
+                case "strobe": strobeHz = Mathf.Lerp(Or(r.a, 1f), Or(r.b, 20f), pos); break;
                 case "pulse": dim *= 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(Or(r.a, 2f), Or(r.b, 15f), pos)); break;
-                case "random": h.strobeHz = Random.Range(Or(r.a, 2f), Or(r.b, 15f)); break;
+                case "random": strobeHz = Random.Range(Or(r.a, 2f), Or(r.b, 15f)); break;
                 case "rampUp": dim *= Mathf.Repeat(Time.time * Mathf.Lerp(Or(r.a, 0.5f), Or(r.b, 4f), pos), 1f); break;
                 case "rampDown": dim *= 1f - Mathf.Repeat(Time.time * Mathf.Lerp(Or(r.a, 0.5f), Or(r.b, 4f), pos), 1f); break;
             }
         }
-        h.dimmer = dim;
+        return dim;
     }
 
     static Color WithAlpha(Color c) { c.a = 1f; return c; }

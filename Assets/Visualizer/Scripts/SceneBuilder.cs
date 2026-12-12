@@ -357,7 +357,7 @@ public class SceneBuilder : MonoBehaviour
     {
         var sp = fi.profile.prop;
         var size = ProfileUtil.V(sp.size, new Vector3(1.2f, 0.9f, 0.6f));
-        if (sp.type == "speaker") Speaker(fi.root, size, sp.standHeight > 0f ? sp.standHeight : 1.5f, sp.lycra);
+        if (sp.type == "speaker") Speaker(fi.root, size, sp.standHeight > 0f ? sp.standHeight : 1.5f, fi.entry.noLycra ? null : sp.lycra);
         else Table(fi.root, size, ProfileUtil.Mat(string.IsNullOrEmpty(sp.lycra) ? "#080809" : sp.lycra), ProfileUtil.Mat(sp.top));
     }
 

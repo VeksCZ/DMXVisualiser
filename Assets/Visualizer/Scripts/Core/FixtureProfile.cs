@@ -149,6 +149,7 @@ public class FixtureEntry
     public int universe = 1;
     public int address = 1;
     public bool hidden;         // vypnuté ve scéně
+    public bool noLycra;        // stativ bez návleku (jen prvky s lycrou na stativu)
 
     // Kalibrace moving headů – jen pro živá data ze SoundSwitche
     public float panOffset;

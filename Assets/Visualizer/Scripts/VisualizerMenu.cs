@@ -726,9 +726,19 @@ public partial class VisualizerMenu : MonoBehaviour
         }
     }
 
+    // Na celé obrazovce je lišta schovaná a vysune se, až myš dojede ke spodnímu okraji
+    float statusShow = 1f;
+
     void DrawStatusBar()
     {
         if (!s.showStatusBar) return;
+        if (!IsFullscreen) statusShow = 1f;
+        else if (Event.current.type == EventType.Repaint)
+        {
+            bool near = Event.current.mousePosition.y >= Screen.height - StatusH * 1.5f;
+            statusShow = Mathf.MoveTowards(statusShow, near ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+        }
+        if (statusShow <= 0.001f) return;
         bool has = artnet != null && artnet.HasData;
         bool demo = patch != null && patch.forceDemo;
         string state = demo ? "<color=#f0b040>◐ " + Loc.T("demo") + "</color>"
@@ -747,7 +757,7 @@ public partial class VisualizerMenu : MonoBehaviour
             + "    |    " + Loc.T("camera") + ": " + Loc.T(cams[Mathf.Clamp(s.cameraPreset, 0, cams.Length - 1)].key)
             + "    |    Haze " + HazePercent() + " %"
             + "    |    " + Mathf.RoundToInt(fps) + " FPS";
-        GUI.Label(new Rect(0, Screen.height - StatusH, Screen.width, StatusH), text, sStatus);
+        GUI.Label(new Rect(0, Screen.height - StatusH * statusShow, Screen.width, StatusH), text, sStatus);
     }
 
     bool LiveData => artnet != null && artnet.HasData && patch != null && !patch.forceDemo;

@@ -149,6 +149,12 @@ public partial class VisualizerMenu
         eName[i] = GUILayout.TextField(eName[i], sField);
         GUILayout.EndHorizontal();
 
+        if (p.IsProp && p.prop != null && p.prop.type == "speaker" && !string.IsNullOrEmpty(p.prop.lycra))
+        {
+            // stativ s návlekem, nebo holá trojnožka – náhled hned, uloží se s OK / Použít
+            bool cover = GUILayout.Toggle(!f.noLycra, " " + Loc.T("lycraCover"), sToggle);
+            if (cover == f.noLycra) { f.noLycra = !cover; rigDirty = true; PreviewVisibility(); }
+        }
         if (p.IsProp) GUILayout.Label(Loc.T("propHint"), sDim);
         else
         {

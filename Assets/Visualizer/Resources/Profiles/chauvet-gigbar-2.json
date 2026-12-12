@@ -1,0 +1,105 @@
+{
+  "id": "chauvet-gigbar-2",
+  "name": "GigBAR 2",
+  "manufacturer": "Chauvet DJ",
+  "kind": "light",
+  "placement": "stand",
+  "mountHeight": 2.2,
+  "notes": "23ch podle Open Fixture Library (manuál Rev. 6) a projektu SoundSwitche. Vzory stroba (kanál 20) se nevykreslují; úhly paprsků jsou odhad.",
+  "parts": [
+    { "type": "par", "name": "Par 1", "pos": [-0.2, -0.09, 0.02], "rot": [25, -10, 0], "housing": "round", "size": 0.13, "beam": 25, "field": 45, "beamLength": 8 },
+    { "type": "par", "name": "Par 2", "pos": [0.2, -0.09, 0.02], "rot": [25, 10, 0], "housing": "round", "size": 0.13, "beam": 25, "field": 45, "beamLength": 8 },
+    { "type": "derby", "name": "Derby 1", "pos": [-0.47, -0.09, 0.05], "rot": [20, 0, 0], "box": [0.18, 0.13, 0.11] },
+    { "type": "derby", "name": "Derby 2", "pos": [0.47, -0.09, 0.05], "rot": [20, 0, 0], "box": [0.18, 0.13, 0.11], "mirror": true },
+    { "type": "laser", "name": "Laser", "pos": [0, 0.12, 0.04], "rot": [20, 0, 0] },
+    { "type": "strobe", "name": "Strobo", "pos": [0, 0.035, 0.041], "spacing": 0.3, "size": 0.035 },
+    { "type": "par", "name": "UV strobo", "pos": [0, 0.0, 0.041], "rot": [15, 0, 0], "housing": "round", "size": 0.03, "beam": 60, "field": 90, "beamLength": 4, "intensity": 12 }
+  ],
+  "shapes": [
+    { "shape": "cube", "pos": [0, 0.035, 0], "size": [1.185, 0.07, 0.08] }
+  ],
+  "modes": [
+    { "name": "23ch", "channels": 23, "controls": [
+      { "fn": "red", "ch": 1, "part": 0 },
+      { "fn": "green", "ch": 2, "part": 0 },
+      { "fn": "blue", "ch": 3, "part": 0 },
+      { "fn": "uv", "ch": 4, "part": 0 },
+      { "fn": "dimmer", "ch": 5, "part": 0, "ranges": [
+        { "from": 0, "to": 127, "type": "level" },
+        { "from": 128, "to": 239, "type": "strobe", "a": 1, "b": 20 },
+        { "from": 240, "to": 249, "type": "strobe", "a": 8, "b": 8 },
+        { "from": 250, "to": 255, "type": "open" } ] },
+      { "fn": "red", "ch": 6, "part": 1 },
+      { "fn": "green", "ch": 7, "part": 1 },
+      { "fn": "blue", "ch": 8, "part": 1 },
+      { "fn": "uv", "ch": 9, "part": 1 },
+      { "fn": "dimmer", "ch": 10, "part": 1, "ranges": [
+        { "from": 0, "to": 127, "type": "level" },
+        { "from": 128, "to": 239, "type": "strobe", "a": 1, "b": 20 },
+        { "from": 240, "to": 249, "type": "strobe", "a": 8, "b": 8 },
+        { "from": 250, "to": 255, "type": "open" } ] },
+      { "fn": "color", "ch": 11, "part": 2, "ranges": [
+        { "from": 0, "to": 24, "type": "off" },
+        { "from": 25, "to": 49, "type": "color", "color": "#ff0000" },
+        { "from": 50, "to": 74, "type": "color", "color": "#00ff00" },
+        { "from": 75, "to": 99, "type": "color", "color": "#0000ff" },
+        { "from": 100, "to": 124, "type": "color", "color": "#ffff00" },
+        { "from": 125, "to": 149, "type": "color", "color": "#ff00ff" },
+        { "from": 150, "to": 174, "type": "color", "color": "#00ffff" },
+        { "from": 175, "to": 199, "type": "color", "color": "#ffffff" },
+        { "from": 200, "to": 224, "type": "cycle", "a": 2, "colors": ["#ff0000", "#00ff00", "#0000ff"] },
+        { "from": 225, "to": 255, "type": "cycle", "a": 2, "colors": ["#ffff00", "#ff00ff", "#00ffff"] } ] },
+      { "fn": "strobe", "ch": 12, "part": 2, "ranges": [
+        { "from": 0, "to": 9, "type": "off" },
+        { "from": 10, "to": 239, "type": "strobe", "a": 1, "b": 30 },
+        { "from": 240, "to": 255, "type": "strobe", "a": 8, "b": 8 } ] },
+      { "fn": "rotation", "ch": 13, "part": 2, "max": 150, "ranges": [
+        { "from": 0, "to": 4, "type": "stop" },
+        { "from": 5, "to": 127, "type": "cw" },
+        { "from": 128, "to": 133, "type": "stop" },
+        { "from": 134, "to": 255, "type": "ccw" } ] },
+      { "fn": "color", "ch": 14, "part": 3, "ranges": [
+        { "from": 0, "to": 24, "type": "off" },
+        { "from": 25, "to": 49, "type": "color", "color": "#ff0000" },
+        { "from": 50, "to": 74, "type": "color", "color": "#00ff00" },
+        { "from": 75, "to": 99, "type": "color", "color": "#0000ff" },
+        { "from": 100, "to": 124, "type": "color", "color": "#ffff00" },
+        { "from": 125, "to": 149, "type": "color", "color": "#ff00ff" },
+        { "from": 150, "to": 174, "type": "color", "color": "#00ffff" },
+        { "from": 175, "to": 199, "type": "color", "color": "#ffffff" },
+        { "from": 200, "to": 224, "type": "cycle", "a": 2, "colors": ["#ff0000", "#00ff00", "#0000ff"] },
+        { "from": 225, "to": 255, "type": "cycle", "a": 2, "colors": ["#ffff00", "#ff00ff", "#00ffff"] } ] },
+      { "fn": "strobe", "ch": 15, "part": 3, "ranges": [
+        { "from": 0, "to": 9, "type": "off" },
+        { "from": 10, "to": 239, "type": "strobe", "a": 1, "b": 30 },
+        { "from": 240, "to": 255, "type": "strobe", "a": 8, "b": 8 } ] },
+      { "fn": "rotation", "ch": 16, "part": 3, "max": 150, "ranges": [
+        { "from": 0, "to": 4, "type": "stop" },
+        { "from": 5, "to": 127, "type": "cw" },
+        { "from": 128, "to": 133, "type": "stop" },
+        { "from": 134, "to": 255, "type": "ccw" } ] },
+      { "fn": "color", "ch": 17, "part": 4, "ranges": [
+        { "from": 0, "to": 39, "type": "off" },
+        { "from": 40, "to": 79, "type": "color", "color": "#ff0000" },
+        { "from": 80, "to": 119, "type": "color", "color": "#00ff00" },
+        { "from": 120, "to": 159, "type": "color", "color": "#ffff00" },
+        { "from": 160, "to": 199, "type": "cycle", "a": 8, "colors": ["#ff0000", "#ffff00"] },
+        { "from": 200, "to": 239, "type": "cycle", "a": 8, "colors": ["#00ff00", "#ffff00"] },
+        { "from": 240, "to": 255, "type": "cycle", "a": 8, "colors": ["#ff0000", "#00ff00"] } ] },
+      { "fn": "strobe", "ch": 18, "part": 4, "ranges": [
+        { "from": 0, "to": 9, "type": "off" },
+        { "from": 10, "to": 239, "type": "strobe", "a": 1, "b": 20 },
+        { "from": 240, "to": 255, "type": "strobe", "a": 8, "b": 8 } ] },
+      { "fn": "rotation", "ch": 19, "part": 4, "max": 90, "ranges": [
+        { "from": 0, "to": 4, "type": "stop" },
+        { "from": 5, "to": 127, "type": "cw" },
+        { "from": 128, "to": 133, "type": "stop" },
+        { "from": 134, "to": 255, "type": "ccw" } ] },
+      { "fn": "none", "ch": 20, "part": 5 },
+      { "fn": "dimmer", "ch": 21, "part": 5 },
+      { "fn": "uv", "ch": 22, "part": 6 },
+      { "fn": "strobe", "ch": 23, "part": 5 },
+      { "fn": "strobe", "ch": 23, "part": 6 }
+    ] }
+  ]
+}

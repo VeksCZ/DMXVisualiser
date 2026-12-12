@@ -34,6 +34,10 @@
 | Light4Me Black Par 30x3W | 9ch |
 | BeamZ DerbyStrobe | 6ch |
 | BeamZ MHL820 Double Helix | 18ch |
+| Chauvet GigBAR 2 | 23ch |
+| Light4Me Kula LED Flower | 8ch |
+| SHEHDS Flat Par 7x18W | 9ch |
+| Martin THRILL Vertical Fogger | 8ch |
 
 Rozložení kanálů odpovídá profilům v knihovně SoundSwitche. Další světla jde přidat vlastním profilem (viz [Docs/PROFILES.md](Docs/PROFILES.md)).
 
@@ -87,6 +91,10 @@ A 3D DMX lighting visualiser for **SoundSwitch**. It receives Art-Net straight f
 | Light4Me Black Par 30x3W | 9ch |
 | BeamZ DerbyStrobe | 6ch |
 | BeamZ MHL820 Double Helix | 18ch |
+| Chauvet GigBAR 2 | 23ch |
+| Light4Me Kula LED Flower | 8ch |
+| SHEHDS Flat Par 7x18W | 9ch |
+| Martin THRILL Vertical Fogger | 8ch |
 
 Channel layouts follow the profiles in the SoundSwitch fixture library. More fixtures can be added with a custom profile (see [Docs/PROFILES.md](Docs/PROFILES.md)).
 

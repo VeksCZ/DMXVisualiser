@@ -66,14 +66,17 @@ public class SoundSwitchProjectTests
     [InlineData("GigBar Move ILS (EU)", "chauvet-gigbar-move-ils")]
     [InlineData("LED Pixel Tube 360 RGBWA", "pixel-tube-360")]
     [InlineData("Wireless Battery LED Stage Up Par Light", "battery-par-rgbwauv")]
-    [InlineData("GigBar 2 (Custom Profile)", null)]
-    [InlineData("Kula LED Flower", null)]
+    [InlineData("GigBar 2 (Custom Profile)", "chauvet-gigbar-2")]
+    [InlineData("Kula LED Flower", "light4me-kula-led-flower")]
+    [InlineData("LED Flat Par 7X18W RGBWA UV", "shehds-flat-par-7x18")]
+    [InlineData("THRILL Vertical Fogger", "martin-thrill-vertical-fogger")]
+    [InlineData("Neznámé světlo", null)]
     public void MapsNamesToProfiles(string name, string id) => Assert.Equal(id, SoundSwitchProject.KnownProfile(name));
 
     [Fact]
     public void KnownProfilesExist()
     {
-        foreach (var n in new[] { "GigBar Move ILS", "Pocket Pro", "Pixel Tube 360", "Hurricane Haze", "Wireless Battery LED Stage Up Par", "DerbyStrobe", "MHL820", "Black Par 30x3" })
+        foreach (var n in new[] { "GigBar Move ILS", "Pocket Pro", "Pixel Tube 360", "Hurricane Haze", "Wireless Battery LED Stage Up Par", "DerbyStrobe", "MHL820", "Black Par 30x3", "GigBar 2", "Kula LED Flower", "LED Flat Par 7X18W", "THRILL Vertical Fogger" })
             Assert.True(File.Exists(Path.Combine(Repo.Root, "Assets", "Visualizer", "Resources", "Profiles", SoundSwitchProject.KnownProfile(n) + ".json")), n);
     }
 

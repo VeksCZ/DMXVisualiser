@@ -1,0 +1,27 @@
+{
+  "id": "light4me-kula-led-flower",
+  "name": "Kula LED Flower",
+  "manufacturer": "Light4Me",
+  "kind": "light",
+  "placement": "stand",
+  "mountHeight": 2,
+  "notes": "8ch podle projektu SoundSwitche. Vzhled, úhly a rozsahy otáčení jsou odhad (manuál není dostupný); vestavěné programy (kanál 8) se nevykreslují.",
+  "parts": [
+    { "type": "derby", "name": "Koule", "pos": [0, 0.12, 0.1], "rot": [25, 0, 0], "box": [0.18, 0.18, 0.1], "coverage": 110, "lensCols": 5, "lensRows": 5 }
+  ],
+  "shapes": [
+    { "shape": "sphere", "pos": [0, 0.12, 0.02], "size": [0.22, 0.22, 0.22] }
+  ],
+  "modes": [
+    { "name": "8ch", "channels": 8, "controls": [
+      { "fn": "dimmer", "ch": 1, "part": 0 },
+      { "fn": "red", "ch": 2, "part": 0 },
+      { "fn": "green", "ch": 3, "part": 0 },
+      { "fn": "blue", "ch": 4, "part": 0 },
+      { "fn": "white", "ch": 5, "part": 0 },
+      { "fn": "strobe", "ch": 6, "part": 0 },
+      { "fn": "rotation", "ch": 7, "part": 0, "max": 120 },
+      { "fn": "none", "ch": 8, "part": 0 }
+    ] }
+  ]
+}

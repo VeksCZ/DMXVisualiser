@@ -58,10 +58,10 @@ Každá část má také `name`, `pos` [x,y,z] v metrech a `rot` [x,y,z] ve stup
 
 | fn | význam |
 |---|---|
-| `dimmer` | jas části (bez něj svítí naplno) |
+| `dimmer` | jas části (bez něj svítí naplno); s rozsahy `level`, `strobe`, `open`, `off` i strobo na stejném kanálu |
 | `red` `green` `blue` `white` `amber` `uv` | barevné LED (`sub` = lišta helixu) |
 | `strobe` | strobo; bez `ranges` je 0–9 vypnuto a 10–255 1–20 Hz |
-| `shutter` | závěrka hlavy: rozsahy `closed`, `open`, `strobe`, `pulse`, `random`, `rampUp`, `rampDown` |
+| `shutter` | závěrka hlavy nebo paru: rozsahy `closed`, `open`, `strobe`, `pulse`, `random`, `rampUp`, `rampDown` |
 | `pan`, `tilt` | pohyb (16bit s `fine`); `tilt` se `sub` = lišta helixu |
 | `ptSpeed` | rychlost motorů (0 = nejrychleji, `invert` otočí) |
 | `color` | barevné kolo / barva laseru / kolo derby (rozsahy barev) |
@@ -72,7 +72,7 @@ Každá část má také `name`, `pos` [x,y,z] v metrech a `rot` [x,y,z] ve stup
 | `colorMacro`, `background`, `effect`, `effectSpeed` | barevná makra a efekty pixel tuby |
 | `pixels` | přímé pixely: `count` pixelů, `layout` např. "RGBWA" |
 | `ptMacro`, `ptMacroSpeed` | pohybová makra (Pocket Pro) |
-| `haze` | výkon hazeru (`kind: "hazer"`) |
+| `haze` | výkon hazeru; s rozsahy `on` / `off` jen zapnuto a vypnuto (fogger) |
 | `none` | kanál bez vlivu na vizualizaci |
 
 **Rozsahy (`ranges`)**: `from`, `to` (DMX hodnoty), `type` a parametry. Barevné typy jsou:
@@ -105,6 +105,7 @@ Každé světlo v sestavě jde navíc umístit ručně: *Nastavení → Světla 
 "prop": { "type": "table", "size": [1.27, 1.155, 0.61], "lycra": "#ebebe6" }
 "prop": { "type": "speaker", "size": [0.39, 0.62, 0.35], "standHeight": 1.55, "lycra": "#ebebe6" }
 ```
+Repro s lycrou jde v sestavě ukázat i bez návleku, jako holou trojnožku: *Nastavení → Světla → Návlek (lycra) na stativu*.
 
 ### Příklad: jednoduchý RGBW par, 8 kanálů
 ```json

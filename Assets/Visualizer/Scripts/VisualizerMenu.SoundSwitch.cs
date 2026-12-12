@@ -106,6 +106,9 @@ public partial class VisualizerMenu
         }
 
         var match = SoundSwitchProject.MatchExisting(want, have);
+        // typy, které v sestavě ještě nebyly, se přidají vypnuté (zapnou se zatržítkem); v cizím projektu zůstanou všechna zapnutá
+        bool anyMatch = Array.Exists(match, k => k >= 0);
+        int off = 0, kept = 0;
         var order = new List<KeyValuePair<int, FixtureEntry>>();
         for (int i = 0; i < src.Count; i++)
         {
@@ -116,10 +119,16 @@ public partial class VisualizerMenu
                 int nth = 1;
                 for (int j = 0; j < i; j++) if (want[j].profile == want[i].profile) nth++;
                 e = new FixtureEntry(want[i].profile, src[i].name + " " + nth, 1);
+                string prof = want[i].profile;
+                e.hidden = anyMatch && !have.Exists(s => s.profile == prof);
+                if (e.hidden) off++;
             }
             e.universe = src[i].universe;
             e.address = src[i].address;
-            e.mode = modes[i];
+            // u světla, které už v sestavě je, platí jeho režim: SoundSwitch může mít jiný než skutečné světlo
+            // (Pixel Tube v projektu 40ch, fyzicky 12ch) – jen se na rozdíl upozorní
+            if (match[i] >= 0 && e.mode != modes[i]) kept++;
+            else e.mode = modes[i];
             // dosavadní světla ve svém pořadí (určuje místo ve scéně), nová za ně
             order.Add(new KeyValuePair<int, FixtureEntry>(match[i] >= 0 ? match[i] : rig.Count + i, e));
         }
@@ -128,7 +137,7 @@ public partial class VisualizerMenu
         foreach (var kv in order) list.Add(kv.Value);
         list.AddRange(props);
 
-        LoadPreset(list, Loc.F("ssImported", src.Count, it.project));
+        LoadPreset(list, Loc.F("ssImported", src.Count, it.project) + (off > 0 ? Loc.F("ssNewOff", off) : "") + (kept > 0 ? Loc.F("ssModeKept", kept) : ""));
         settingsError = missing.Length > 0 ? Loc.F("ssSkipped", missing) : null;
     }
 }
