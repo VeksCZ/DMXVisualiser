@@ -15,6 +15,7 @@ public partial class VisualizerMenu : MonoBehaviour
     ArtNetReceiver artnet;
     Updater updater;
     QuestTools quest;          // jen Windows: instalace a nastavení Quest aplikace přes ADB
+    SpoutOutput spout;         // obraz přes Spout (VirtualDJ, OBS…), jen Windows
     bool questDetected;
     VisualizerSettings s;
 
@@ -32,7 +33,7 @@ public partial class VisualizerMenu : MonoBehaviour
 
     // Dialog Nastavení – rozpracované hodnoty, potvrdí se OK / Použít
     int settingsTab;
-    bool stEn, stStatus, stUpdates;
+    bool stEn, stStatus, stUpdates, stSpout, stSpoutOnly;
     List<FixtureEntry> stFixtures;
     readonly List<string> eName = new List<string>();
     readonly List<string> eUni = new List<string>();
@@ -92,6 +93,8 @@ public partial class VisualizerMenu : MonoBehaviour
 
         Application.runInBackground = true;
         Application.targetFrameRate = VRRig.IsVR ? -1 : 60;   // v brýlích určuje snímky headset (72–120 Hz)
+        spout = gameObject.AddComponent<SpoutOutput>();
+        if (!VRRig.IsVR) spout.Apply(s.spoutSend, s.spoutOnly);
 
         scene.SetRoom(s.roomWidth, s.roomDepth, s.roomHeight);
         BuildCameras();
@@ -223,6 +226,7 @@ public partial class VisualizerMenu : MonoBehaviour
         stEn = Loc.En;
         stStatus = s.showStatusBar;
         stUpdates = s.checkUpdatesOnStart;
+        stSpout = s.spoutSend; stSpoutOnly = s.spoutOnly;
         stFixtures = CloneList(s.fixtures);
         LoadEditor();
         LoadRoomEditor();
@@ -347,6 +351,8 @@ public partial class VisualizerMenu : MonoBehaviour
         s.fixtures = CloneList(stFixtures);
         s.showStatusBar = stStatus;
         s.checkUpdatesOnStart = stUpdates;
+        s.spoutSend = stSpout; s.spoutOnly = stSpoutOnly;
+        if (!VRRig.IsVR) spout.Apply(s.spoutSend, s.spoutOnly);
         s.roomWidth = stRoomW; s.roomDepth = stRoomD; s.roomHeight = stRoomH;
         s.roomName = stRoomName.Trim();
         ShowRoom(stRoomW, stRoomD, stRoomH);
@@ -633,6 +639,7 @@ public partial class VisualizerMenu : MonoBehaviour
     void OnGUI()
     {
         EnsureStyles();
+        DrawSpoutOnly();
         if (!uiVisible) return;
         var e = Event.current;
 
@@ -726,6 +733,20 @@ public partial class VisualizerMenu : MonoBehaviour
         }
     }
 
+    // Režim „jen posílat obraz“: kamera do okna nekreslí – okno ukáže jen náhled toho, co odchází
+    void DrawSpoutOnly()
+    {
+        if (spout == null || !spout.SendOnly || Event.current.type != EventType.Repaint) return;
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.blackTexture);
+        var tex = spout.Preview;
+        float top = BarH + 40 * k, bottom = StatusH + 60 * k;
+        float w = Mathf.Min(Screen.width - 40 * k, SpoutOutput.OnlyW * k), h = w * SpoutOutput.OnlyH / SpoutOutput.OnlyW;
+        if (h > Screen.height - top - bottom) { h = Mathf.Max(10f, Screen.height - top - bottom); w = h * SpoutOutput.OnlyW / SpoutOutput.OnlyH; }
+        var r = new Rect((Screen.width - w) * 0.5f, top, w, h);
+        if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit, false);
+        GUI.Label(new Rect(r.x, r.yMax + 10 * k, r.width, 40 * k), Loc.F("spoutOnlyInfo", SpoutOutput.SenderName, spout.Info), sDim);
+    }
+
     // Na celé obrazovce je lišta schovaná a vysune se, až myš dojede ke spodnímu okraji
     float statusShow = 1f;
 
@@ -756,6 +777,7 @@ public partial class VisualizerMenu : MonoBehaviour
             + "    |    " + Loc.T("universe") + ": " + string.Join(", ", unis)
             + "    |    " + Loc.T("camera") + ": " + Loc.T(cams[Mathf.Clamp(s.cameraPreset, 0, cams.Length - 1)].key)
             + "    |    Haze " + HazePercent() + " %"
+            + (spout != null && spout.Sending ? "    |    Spout " + spout.Info : "")
             + "    |    " + Mathf.RoundToInt(fps) + " FPS";
         GUI.Label(new Rect(0, Screen.height - StatusH * statusShow, Screen.width, StatusH), text, sStatus);
     }
@@ -934,6 +956,13 @@ public partial class VisualizerMenu : MonoBehaviour
             GUILayout.Space(10 * k);
             stStatus = GUILayout.Toggle(stStatus, " " + Loc.T("showStatusBar"), sToggle);
             stUpdates = GUILayout.Toggle(stUpdates, " " + Loc.T("checkUpdatesOnStart"), sToggle);
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+            GUILayout.Space(14 * k);
+            GUILayout.Label(Loc.T("spoutHead"), sHead);
+            stSpout = GUILayout.Toggle(stSpout, " " + Loc.T("spoutSend"), sToggle);
+            if (stSpout) stSpoutOnly = GUILayout.Toggle(stSpoutOnly, " " + Loc.F("spoutOnly", SpoutOutput.OnlyW, SpoutOutput.OnlyH, SpoutOutput.OnlyFps), sToggle);
+            GUILayout.Label(Loc.F("spoutHint", SpoutOutput.SenderName), sDim);
+#endif
         }
         else if (settingsTab == 1)
         {

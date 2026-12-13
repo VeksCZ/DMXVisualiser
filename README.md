@@ -20,6 +20,7 @@
 - **Profily světel v JSON** – nové světlo přidáš souborem do složky `Profiles`, bez nového buildu. Popis formátu: [Docs/PROFILES.md](Docs/PROFILES.md).
 - **Sestava jako soubor** – export / import celé sestavy (světla, adresy, kalibrace, umístění, vlastní profily) pro kolegu nebo jiný počítač.
 - **Libovolný počet světel** – přidávání, odebírání a řazení v seznamu, vlastní umístění každého světla ve scéně.
+- **Obraz do VirtualDJ, OBS a dalších (Spout)** – *Nastavení → Obecné*: vizualizér posílá obraz jako zdroj Spout „DMX Visualiser“. Režim „jen posílat obraz“ kreslí jen 640×360 při 30 FPS a s nižší prioritou, aby grafika zůstala VirtualDJ. Ve VirtualDJ obraz ukáže plugin [SpoutVDJ](https://github.com/leadedge/SpoutVDJ) (`SpoutReceiver.dll` do `Plugins64\Visualisations`).
 - **Automatické aktualizace** – Windows verze si sama stáhne nové vydání z GitHubu.
 - **Meta Quest 3** – nativní VR aplikace: menu v brýlích, ovladače, pohyb pákami a teleport, volitelně passthrough a naskenovaná místnost s umístěním DJ stolu.
 
@@ -77,6 +78,7 @@ A 3D DMX lighting visualiser for **SoundSwitch**. It receives Art-Net straight f
 - **JSON fixture profiles** – add a new fixture by dropping a file into the `Profiles` folder, no rebuild needed. Format: [Docs/PROFILES.md](Docs/PROFILES.md).
 - **Rig as a file** – export / import the whole rig (fixtures, addresses, calibration, placement, custom profiles) for a colleague or another PC.
 - **Any number of fixtures** – add, remove and reorder fixtures, custom placement of each fixture in the scene.
+- **Image for VirtualDJ, OBS and others (Spout)** – *Settings → General*: the visualiser sends its image as the Spout source "DMX Visualiser". "Send the image only" draws just 640×360 at 30 FPS with lower priority, leaving the GPU to VirtualDJ. In VirtualDJ the [SpoutVDJ](https://github.com/leadedge/SpoutVDJ) plugin shows it (`SpoutReceiver.dll` into `Plugins64\Visualisations`).
 - **Automatic updates** – the Windows version downloads new releases from GitHub by itself.
 - **Meta Quest 3** – native VR app: in-headset menu, controllers, stick locomotion and teleport, optional passthrough and scanned room with DJ table placement.
 

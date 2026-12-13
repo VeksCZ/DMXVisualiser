@@ -40,6 +40,8 @@ public class VisualizerSettings
     public string displayName = "";
     public string language = "";      // "cs" / "en", prázdné = podle systému
     public bool showStatusBar = true;
+    public bool spoutSend = false;         // posílat obraz přes Spout (VirtualDJ, OBS…)
+    public bool spoutOnly = false;         // jen posílat malý obraz, okno nic nekreslí (šetří grafiku)
     public bool vrPassthrough = false;     // Quest: místo virtuálního sálu skutečné okolí z kamer
     public bool vrScannedRoom = false;     // Quest: místo virtuálního sálu naskenovaná místnost (room setup)
     public bool panelOpen = true;
