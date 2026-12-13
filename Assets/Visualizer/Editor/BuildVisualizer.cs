@@ -46,6 +46,9 @@ public static class BuildVisualizer
         PlayerSettings.defaultScreenWidth = 1600;
         PlayerSettings.defaultScreenHeight = 900;
         PlayerSettings.resizableWindow = true;
+        // DirectX 11: Spout sdílí texturu přímo, s DX12 jde přes převodní vrstvu D3D11On12 se synchronizací každý snímek
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11 });
 
         var opts = new BuildPlayerOptions
         {

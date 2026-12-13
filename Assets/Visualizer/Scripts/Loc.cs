@@ -207,6 +207,7 @@ public static class Loc
         { "vdjInstallFailed", new[] { "Přijímač se nepodařilo zkopírovat do VirtualDJ.", "Could not copy the receiver into VirtualDJ." } },
         { "vdjHowTo", new[] { "Ve VirtualDJ: u videa vyber efekt DMXVisualiserVDJ a zapni ho. Na pořadí spouštění nezáleží, obraz naskočí, jakmile vizualizér posílá.", "In VirtualDJ: pick the DMXVisualiserVDJ video effect and turn it on. Start order does not matter, the image appears as soon as the visualiser sends." } },
         { "spoutOnlyInfo", new[] { "Posílám obraz přes Spout jako „{0}“ ({1}). Vypnout: Nastavení → Obecné.", "Sending the image over Spout as \"{0}\" ({1}). Turn off: Settings → General." } },
+        { "spoutWaiting", new[] { "nekreslím, VirtualDJ obraz zrovna neukazuje", "not drawing, VirtualDJ is not showing the image" } },
         { "checkUpdatesOnStart", new[] { "Při startu zkontrolovat nové verze", "Check for new versions at startup" } },
         { "updateAvailable", new[] { "⬆ Nová verze {0} – klikni", "⬆ New version {0} – click" } },
         { "freeze", new[] { "Zmrazit scénu", "Freeze scene" } },

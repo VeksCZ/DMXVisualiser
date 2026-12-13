@@ -7,6 +7,8 @@ using Klak.Spout;
 //  • Posílat obraz: kamera kreslí do okna jako dřív, Spout dostane kopii v rozlišení okna.
 //  • Jen posílat obraz: kamera kreslí jen do malého obrazu 640×360 při 30 FPS, okno ukazuje jen náhled,
 //    proces běží s nižší prioritou – grafika a procesor zůstanou VirtualDJ.
+//    Je-li nainstalovaný náš přijímač pro VirtualDJ, kamera kreslí jen tehdy, když ho VirtualDJ právě ukazuje
+//    (přijímač při každém snímku zapíše čas do sdílené paměti „DMX Visualiser VDJ watch“). Jinak nekreslí vůbec.
 public class SpoutOutput : MonoBehaviour
 {
     public const string SenderName = "DMX Visualiser";
@@ -17,11 +19,15 @@ public class SpoutOutput : MonoBehaviour
     SpoutSender sender;
     RenderTexture rt;
     Camera cam;
+    bool gate;            // čekat na VirtualDJ (je nainstalovaný náš přijímač)
+    bool watched = true;  // VirtualDJ obraz právě ukazuje
+    float nextPoll;
 
     public bool Sending => on && sender != null;
     public bool SendOnly => Sending && only;
     public Texture Preview => only ? rt : null;
-    public string Info => !Sending ? "" : only ? OnlyW + "×" + OnlyH + " • " + OnlyFps + " FPS" : Screen.width + "×" + Screen.height;
+    public bool Waiting => SendOnly && gate && !watched;   // nekreslí, VirtualDJ se nedívá
+    public string Info => !Sending ? "" : only ? (Waiting ? Loc.T("spoutWaiting") : OnlyW + "×" + OnlyH + " • " + OnlyFps + " FPS") : Screen.width + "×" + Screen.height;
 
     // Nastavení se projeví v nejbližším LateUpdate (kamera ze SceneBuilderu nemusí při startu ještě existovat)
     public void Apply(bool send, bool sendOnly)
@@ -56,6 +62,9 @@ public class SpoutOutput : MonoBehaviour
             sender.sourceTexture = rt;
             Application.targetFrameRate = OnlyFps;
             SetPriority(System.Diagnostics.ProcessPriorityClass.BelowNormal);
+            gate = VdjInstaller.GetState() == VdjInstaller.State.Installed;
+            watched = true;
+            nextPoll = 0f;
         }
         else
         {
@@ -67,6 +76,9 @@ public class SpoutOutput : MonoBehaviour
 
     void Stop()
     {
+        if (cam != null) cam.enabled = true;
+        gate = false;
+        watched = true;
         if (sender != null) Destroy(sender);
         sender = null;
         if (cam != null && cam.targetTexture == rt) cam.targetTexture = null;
@@ -79,6 +91,18 @@ public class SpoutOutput : MonoBehaviour
         on = false;
         only = false;
         cam = null;
+    }
+
+    // Jen posílat obraz: kreslit, jen když se VirtualDJ dívá (kontrola 4× za vteřinu)
+    void Update()
+    {
+        if (!SendOnly || !gate || cam == null || Time.unscaledTime < nextPoll) return;
+        nextPoll = Time.unscaledTime + 0.25f;
+        bool w = VdjWatch.Watching();
+        if (w == watched) return;
+        watched = w;
+        cam.enabled = w;
+        Application.targetFrameRate = w ? OnlyFps : 10;   // bez kreslení stačí smyčka 10× za vteřinu
     }
 
     static void SetPriority(System.Diagnostics.ProcessPriorityClass p)
@@ -98,5 +122,40 @@ public class SpoutOutput : MonoBehaviour
     public Texture Preview => null;
     public string Info => "";
     public void Apply(bool send, bool sendOnly) { }
+}
+#endif
+
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+// Čte značku, kterou zapisuje přijímač ve VirtualDJ při každém vykreslení (Tools/VdjPlugin).
+static class VdjWatch
+{
+    const string Name = "DMX Visualiser VDJ watch";
+    const uint FILE_MAP_READ = 0x0004;
+    static System.IntPtr map, view;
+
+    [System.Runtime.InteropServices.DllImport("kernel32", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    static extern System.IntPtr OpenFileMappingW(uint access, bool inherit, string name);
+    [System.Runtime.InteropServices.DllImport("kernel32", SetLastError = true)]
+    static extern System.IntPtr MapViewOfFile(System.IntPtr map, uint access, uint offHigh, uint offLow, System.UIntPtr bytes);
+    [System.Runtime.InteropServices.DllImport("kernel32")]
+    static extern ulong GetTickCount64();
+
+    // VirtualDJ kreslil náš efekt během poslední 1,5 s
+    public static bool Watching()
+    {
+        try
+        {
+            if (view == System.IntPtr.Zero)
+            {
+                if (map == System.IntPtr.Zero) map = OpenFileMappingW(FILE_MAP_READ, false, Name);
+                if (map == System.IntPtr.Zero) return false;
+                view = MapViewOfFile(map, FILE_MAP_READ, 0, 0, (System.UIntPtr)8);
+                if (view == System.IntPtr.Zero) return false;
+            }
+            ulong t = (ulong)System.Runtime.InteropServices.Marshal.ReadInt64(view);
+            return t != 0 && GetTickCount64() - t < 1500;
+        }
+        catch { return false; }
+    }
 }
 #endif

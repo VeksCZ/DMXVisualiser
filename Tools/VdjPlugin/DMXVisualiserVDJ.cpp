@@ -1,18 +1,18 @@
-// DMX Visualiser – přijímač obrazu pro VirtualDJ 8 (64 bit)
+// DMX Visualiser â pÅijÃ­maÄ obrazu pro VirtualDJ 8 (64 bit)
 //
-// Vizualizace pro VirtualDJ, která ukazuje obraz posílaný DMX Visualiserem přes Spout.
-// Napsáno od nuly, bez Spout SDK: čte jen veřejný formát sdílené paměti Spoutu
-// (jméno vysílače -> SharedTextureInfo) a sdílenou texturu DirectX 11.
+// Vizualizace pro VirtualDJ, kterÃ¡ ukazuje obraz posÃ­lanÃ½ DMX Visualiserem pÅes Spout.
+// NapsÃ¡no od nuly, bez Spout SDK: Äte jen veÅejnÃ½ formÃ¡t sdÃ­lenÃ© pamÄti Spoutu
+// (jmÃ©no vysÃ­laÄe -> SharedTextureInfo) a sdÃ­lenou texturu DirectX 11.
 //
-// Proč vlastní a ne SpoutReceiver:
-//  - nepotřebuje SpoutPanel ani nic instalovat, zná jméno vysílače "DMX Visualiser",
-//  - na pořadí spouštění nezáleží: dokud vizualizér nevysílá, nic nekreslí
-//    a vysílač hledá jednou za půl vteřiny,
-//  - ve vykreslovacím vlákně VirtualDJ nikdy nečeká: zámek textury zkouší bez čekání
-//    a kopíruje jen nové snímky, jinak nechá předchozí.
+// ProÄ vlastnÃ­ a ne SpoutReceiver:
+//  - nepotÅebuje SpoutPanel ani nic instalovat, znÃ¡ jmÃ©no vysÃ­laÄe "DMX Visualiser",
+//  - na poÅadÃ­ spouÅ¡tÄnÃ­ nezÃ¡leÅ¾Ã­: dokud vizualizÃ©r nevysÃ­lÃ¡, nic nekreslÃ­
+//    a vysÃ­laÄ hledÃ¡ jednou za pÅ¯l vteÅiny,
+//  - ve vykreslovacÃ­m vlÃ¡knÄ VirtualDJ nikdy neÄekÃ¡: zÃ¡mek textury zkouÅ¡Ã­ bez ÄekÃ¡nÃ­
+//    a kopÃ­ruje jen novÃ© snÃ­mky, jinak nechÃ¡ pÅedchozÃ­.
 //
-// Sestavení: build.cmd (MSVC x64). Výsledek se kopíruje do
-// Assets/StreamingAssets/VirtualDJ, odkud ho vizualizér umí nainstalovat.
+// SestavenÃ­: build.cmd (MSVC x64). VÃ½sledek se kopÃ­ruje do
+// Assets/StreamingAssets/VirtualDJ, odkud ho vizualizÃ©r umÃ­ nainstalovat.
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -22,18 +22,22 @@
 #include <string.h>
 #include <stdio.h>
 
-#define NODLLEXPORT   // export řeší linker (/EXPORT), deklarace v combaseapi.h by kolidovala
+#define NODLLEXPORT   // export ÅeÅ¡Ã­ linker (/EXPORT), deklarace v combaseapi.h by kolidovala
 #include "sdk/vdjVideo8.h"
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "d3dcompiler.lib")
 
 static const char* kSenderName = "DMX Visualiser";
-static const ULONGLONG kSearchMs = 500;   // jak často hledat vysílač, když není připojený
-static const ULONGLONG kCheckMs = 1000;   // jak často ověřit, že vysílač pořád existuje
-static const ULONGLONG kStaleMs = 3000;   // bez nového snímku tak dlouho = vysílač skončil (i po pádu)
+static const ULONGLONG kSearchMs = 500;   // jak Äasto hledat vysÃ­laÄ, kdyÅ¾ nenÃ­ pÅipojenÃ½
+static const ULONGLONG kCheckMs = 1000;   // jak Äasto ovÄÅit, Å¾e vysÃ­laÄ poÅÃ¡d existuje
+static const ULONGLONG kStaleMs = 3000;   // bez novÃ©ho snÃ­mku tak dlouho = vysÃ­laÄ skonÄil (i po pÃ¡du)
 
-// Formát sdílené paměti vysílače (Spout 2.007, SpoutSenderNames.h)
+// ZnaÄka âVirtualDJ obraz prÃ¡vÄ ukazujeâ: Äas poslednÃ­ho vykreslenÃ­ (GetTickCount64).
+// VizualizÃ©r v reÅ¾imu âjen posÃ­lat obrazâ podle nÃ­ kreslÃ­, jen kdyÅ¾ se nÄkdo dÃ­vÃ¡.
+static const char* kWatchName = "DMX Visualiser VDJ watch";
+
+// FormÃ¡t sdÃ­lenÃ© pamÄti vysÃ­laÄe (Spout 2.007, SpoutSenderNames.h)
 struct SharedTextureInfo {
 	uint32_t shareHandle;
 	uint32_t width;
@@ -44,7 +48,7 @@ struct SharedTextureInfo {
 	uint32_t partnerId;
 };
 
-// Vrchol tak, jak ho čeká vertex shader VirtualDJ (DX11): pozice v pixelech, barva float4, UV
+// Vrchol tak, jak ho ÄekÃ¡ vertex shader VirtualDJ (DX11): pozice v pixelech, barva float4, UV
 struct QuadVertex {
 	float x, y, z;
 	float r, g, b, a;
@@ -69,7 +73,7 @@ public:
 		info->PluginName = "DMX Visualiser";
 		info->Author = "VeksCZ";
 		info->Description = "Obraz z DMX Visualiseru (Spout). Pripoji se sam, jakmile vizualizer bezi.";
-		info->Version = "1.0";
+		info->Version = "1.1";
 		info->Bitmap = NULL;
 		info->Flags = VDJFLAG_VIDEO_OVERLAY | VDJFLAG_VIDEO_OUTPUTRESOLUTION;
 		return S_OK;
@@ -79,12 +83,20 @@ public:
 	HRESULT VDJ_API OnStop() override { Disconnect(); return S_OK; }
 	HRESULT VDJ_API OnDeviceInit() override { return InitDevice(); }
 	HRESULT VDJ_API OnDeviceClose() override { ReleaseAll(); return S_OK; }
-	ULONG VDJ_API Release() override { ReleaseAll(); delete this; return 0; }
+	ULONG VDJ_API Release() override
+	{
+		ReleaseAll();
+		if (watch) { UnmapViewOfFile((void*)watch); watch = nullptr; }
+		if (watchMap) { CloseHandle(watchMap); watchMap = NULL; }
+		delete this;
+		return 0;
+	}
 
 	HRESULT VDJ_API OnDraw() override
 	{
+		MarkWatching();
 		if (!ctx && InitDevice() != S_OK) return S_OK;
-		if (!Update()) return S_OK;   // žádný obraz: necháme, co VirtualDJ už nakreslil
+		if (!Update()) return S_OK;   // Å¾Ã¡dnÃ½ obraz: nechÃ¡me, co VirtualDJ uÅ¾ nakreslil
 
 		if (!FillQuad()) return S_OK;
 		UINT stride = sizeof(QuadVertex), offset = 0;
@@ -97,23 +109,36 @@ public:
 	}
 
 private:
-	ID3D11Device* dev = nullptr;            // patří VirtualDJ, neuvolňujeme
+	ID3D11Device* dev = nullptr;            // patÅÃ­ VirtualDJ, neuvolÅujeme
 	ID3D11DeviceContext* ctx = nullptr;
 	ID3D11PixelShader* ps = nullptr;
 	ID3D11Buffer* vb = nullptr;
 
-	// připojení k vysílači
+	// pÅipojenÃ­ k vysÃ­laÄi
 	HANDLE infoMap = NULL;
 	const SharedTextureInfo* info = nullptr;
 	HANDLE accessMutex = NULL;
 	HANDLE frameSemaphore = NULL;
-	ID3D11Texture2D* shared = nullptr;      // textura vysílače
-	ID3D11Texture2D* local = nullptr;       // naše kopie, ze které kreslíme
+	ID3D11Texture2D* shared = nullptr;      // textura vysÃ­laÄe
+	ID3D11Texture2D* local = nullptr;       // naÅ¡e kopie, ze kterÃ© kreslÃ­me
 	ID3D11ShaderResourceView* srv = nullptr;
 	uint32_t curHandle = 0, curW = 0, curH = 0, curFormat = 0;
 	long lastFrame = -1;
 	bool haveFrame = false;
-	ULONGLONG nextSearch = 0, nextCheck = 0, lastNewFrame = 0;
+	ULONGLONG nextSearch = 0, nextCheck = 0, lastNewFrame = 0, lastDraw = 0;
+	HANDLE watchMap = NULL;
+	volatile ULONGLONG* watch = nullptr;
+
+	void MarkWatching()
+	{
+		if (!watch)
+		{
+			if (!watchMap) watchMap = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0, sizeof(ULONGLONG), kWatchName);
+			if (watchMap) watch = (volatile ULONGLONG*)MapViewOfFile(watchMap, FILE_MAP_WRITE, 0, 0, sizeof(ULONGLONG));
+			if (!watch) return;
+		}
+		*watch = GetTickCount64();
+	}
 
 	HRESULT InitDevice()
 	{
@@ -163,8 +188,8 @@ private:
 		haveFrame = false;
 	}
 
-	// Je vysílač v seznamu Spoutu? Při běžném ukončení se z něj odhlásí.
-	// (Jeho vlastní sdílená paměť se tu ověřit nedá: drží ji naživu i náš otevřený handle.)
+	// Je vysÃ­laÄ v seznamu Spoutu? PÅi bÄÅ¾nÃ©m ukonÄenÃ­ se z nÄj odhlÃ¡sÃ­.
+	// (Jeho vlastnÃ­ sdÃ­lenÃ¡ pamÄÅ¥ se tu ovÄÅit nedÃ¡: drÅ¾Ã­ ji naÅ¾ivu i nÃ¡Å¡ otevÅenÃ½ handle.)
 	static bool SenderListed()
 	{
 		HANDLE h = OpenFileMappingA(FILE_MAP_READ, FALSE, "SpoutSenderNames");
@@ -199,7 +224,7 @@ private:
 		return true;
 	}
 
-	// Připraví texturu vysílače a lokální kopii; při změně velikosti nebo handle je založí znovu.
+	// PÅipravÃ­ texturu vysÃ­laÄe a lokÃ¡lnÃ­ kopii; pÅi zmÄnÄ velikosti nebo handle je zaloÅ¾Ã­ znovu.
 	bool PrepareTextures()
 	{
 		const uint32_t h = info->shareHandle, w = info->width, hgt = info->height, fmt = info->format;
@@ -232,7 +257,7 @@ private:
 		return true;
 	}
 
-	// Nový snímek? Semafor vysílače roste s každým odeslaným snímkem.
+	// NovÃ½ snÃ­mek? Semafor vysÃ­laÄe roste s kaÅ¾dÃ½m odeslanÃ½m snÃ­mkem.
 	bool IsNewFrame()
 	{
 		if (!frameSemaphore) return true;
@@ -248,6 +273,9 @@ private:
 	bool Update()
 	{
 		ULONGLONG now = GetTickCount64();
+		// Po přestávce v kreslení (video ve VirtualDJ bylo vypnuté) vizualizér také nekreslil, nepočítat to jako pád
+		if (now - lastDraw > 1000) lastNewFrame = now;
+		lastDraw = now;
 		if (!info)
 		{
 			if (now < nextSearch) return false;
@@ -259,7 +287,7 @@ private:
 		else if (now >= nextCheck)
 		{
 			nextCheck = now + kCheckMs;
-			// Mapování drží paměť naživu i po zavření vysílače, proto ověřit jménem
+			// MapovÃ¡nÃ­ drÅ¾Ã­ pamÄÅ¥ naÅ¾ivu i po zavÅenÃ­ vysÃ­laÄe, proto ovÄÅit jmÃ©nem
 			bool stale = frameSemaphore && now - lastNewFrame > kStaleMs;
 			if (stale || !SenderListed()) { Disconnect(); nextSearch = now + kSearchMs; return false; }
 		}
@@ -269,7 +297,7 @@ private:
 		if (IsNewFrame())
 		{
 			lastNewFrame = now;
-			// Bez čekání: když vysílač zrovna píše, vezmeme snímek příště
+			// Bez ÄekÃ¡nÃ­: kdyÅ¾ vysÃ­laÄ zrovna pÃ­Å¡e, vezmeme snÃ­mek pÅÃ­Å¡tÄ
 			DWORD w = accessMutex ? WaitForSingleObject(accessMutex, 0) : WAIT_OBJECT_0;
 			if (w == WAIT_OBJECT_0 || w == WAIT_ABANDONED)
 			{
@@ -277,12 +305,12 @@ private:
 				haveFrame = true;
 				if (accessMutex) ReleaseMutex(accessMutex);
 			}
-			else lastFrame = -1;   // zkusit znovu v dalším snímku
+			else lastFrame = -1;   // zkusit znovu v dalÅ¡Ã­m snÃ­mku
 		}
 		return haveFrame;
 	}
 
-	// Obraz vepsaný do výstupu se zachovaným poměrem stran
+	// Obraz vepsanÃ½ do vÃ½stupu se zachovanÃ½m pomÄrem stran
 	bool FillQuad()
 	{
 		if (width <= 0 || height <= 0 || !curW || !curH) return false;
