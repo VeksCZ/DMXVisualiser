@@ -41,7 +41,8 @@ public class VisualizerSettings
     public string language = "";      // "cs" / "en", prázdné = podle systému
     public bool showStatusBar = true;
     public bool spoutSend = false;         // posílat obraz přes Spout (VirtualDJ, OBS…)
-    public bool spoutOnly = false;         // jen posílat malý obraz, okno nic nekreslí (šetří grafiku)
+    public int spoutRes = 0;               // rozlišení obrazu pro VirtualDJ: 0 = 640×360, 1 = 960×540, 2 = 1280×720
+    public int spoutView = -1;             // pohled pro VirtualDJ: -1 = jako okno, jinak číslo předvolby kamery
     public bool vrPassthrough = false;     // Quest: místo virtuálního sálu skutečné okolí z kamer
     public bool vrScannedRoom = false;     // Quest: místo virtuálního sálu naskenovaná místnost (room setup)
     public bool panelOpen = true;

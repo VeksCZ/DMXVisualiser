@@ -3,7 +3,8 @@ using System.IO;
 
 // Instaluje vlastní přijímač obrazu do VirtualDJ (Tools/VdjPlugin, přibalený ve StreamingAssets/VirtualDJ).
 // Nic se nestahuje: knihovna se jen zkopíruje do složky vizualizací VirtualDJ.
-// Uživatel pak ve VirtualDJ zvolí video efekt „DMXVisualiserVDJ“ a zapne ho; na pořadí spouštění nezáleží.
+// Uživatel pak ve VirtualDJ zvolí video efekt „DMXVisualiserVDJ“ a zapne ho; na pořadí spouštění nezáleží
+// a když vizualizér neběží, přijímač ho spustí (cesta v DMXVisualiserVDJ.path vedle přijímače).
 public static class VdjInstaller
 {
     public const string FileName = "DMXVisualiserVDJ.dll";
@@ -58,6 +59,7 @@ public static class VdjInstaller
             if (File.Exists(dst) && VirtualDjRunning()) return "vdjCloseFirst";
             Directory.CreateDirectory(Path.GetDirectoryName(dst));
             File.Copy(Source, dst, true);
+            WritePath(dst);
             return null;
         }
         catch (Exception e)
@@ -65,6 +67,30 @@ public static class VdjInstaller
             UnityEngine.Debug.LogWarning("VirtualDJ plugin: " + e.Message);
             return "vdjInstallFailed";
         }
+    }
+
+    // Vedle přijímače zapsat cestu k vizualizéru – přijímač ho podle ní spustí, když ve VirtualDJ zapneš efekt
+    static void WritePath(string pluginPath)
+    {
+#if !UNITY_EDITOR
+        string exe = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+        string file = Path.ChangeExtension(pluginPath, ".path");
+        if (File.Exists(file) && File.ReadAllText(file).Trim() == exe) return;
+        File.WriteAllText(file, exe, new System.Text.UTF8Encoding(false));
+#endif
+    }
+
+    // Při startu: je-li přijímač nainstalovaný, aktualizovat cestu (vizualizér se mohl přesunout nebo aktualizovat)
+    public static void RefreshPath()
+    {
+        try
+        {
+            string home = Home();
+            if (home == null) return;
+            string dst = Target(home);
+            if (File.Exists(dst)) WritePath(dst);
+        }
+        catch (Exception e) { UnityEngine.Debug.LogWarning("VirtualDJ plugin path: " + e.Message); }
     }
 
     static bool SameFile(string a, string b)
@@ -80,5 +106,6 @@ public static class VdjInstaller
     public static State GetState() => State.Unsupported;
     public static bool VirtualDjRunning() => false;
     public static string Install() => "vdjInstallFailed";
+    public static void RefreshPath() { }
 #endif
 }

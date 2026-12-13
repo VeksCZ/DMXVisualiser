@@ -33,7 +33,10 @@ public partial class VisualizerMenu : MonoBehaviour
 
     // Dialog Nastavení – rozpracované hodnoty, potvrdí se OK / Použít
     int settingsTab;
-    bool stEn, stStatus, stUpdates, stSpout, stSpoutOnly;
+    bool stEn, stStatus, stUpdates, stSpout;
+    int stSpoutRes, stSpoutView = -1;
+    bool startedByVdj;         // spuštěno z VirtualDJ (--vdj): posílat obraz i bez nastavení a okno minimalizovat
+    bool vdjMinimized;
     VdjInstaller.State vdjState = VdjInstaller.State.Unsupported;   // přijímač ve VirtualDJ, zjišťuje se při otevření nastavení
     List<FixtureEntry> stFixtures;
     readonly List<string> eName = new List<string>();
@@ -94,11 +97,13 @@ public partial class VisualizerMenu : MonoBehaviour
 
         Application.runInBackground = true;
         Application.targetFrameRate = VRRig.IsVR ? -1 : 60;   // v brýlích určuje snímky headset (72–120 Hz)
-        spout = gameObject.AddComponent<SpoutOutput>();
-        if (!VRRig.IsVR) spout.Apply(s.spoutSend, s.spoutOnly);
 
         scene.SetRoom(s.roomWidth, s.roomDepth, s.roomHeight);
         BuildCameras();
+        spout = gameObject.AddComponent<SpoutOutput>();
+        startedByVdj = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "--vdj") >= 0;
+        ApplySpout();
+        if (!VRRig.IsVR) VdjInstaller.RefreshPath();
 
         ApplyToPatch();
         if (patch != null && s.hazeDensity >= 0f) patch.hazeDensity = Mathf.Clamp01(s.hazeDensity);
@@ -114,6 +119,8 @@ public partial class VisualizerMenu : MonoBehaviour
 
     void Update()
     {
+        // Spuštěno z VirtualDJ: hned minimalizovat, kreslí se jen obraz pro VirtualDJ
+        if (startedByVdj && !vdjMinimized && Time.frameCount > 3) { vdjMinimized = true; AppWindow.Minimize(); }
         fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f), 0.05f);
         ppsTimer += Time.unscaledDeltaTime;
         if (ppsTimer >= 1f && artnet != null)
@@ -227,7 +234,7 @@ public partial class VisualizerMenu : MonoBehaviour
         stEn = Loc.En;
         stStatus = s.showStatusBar;
         stUpdates = s.checkUpdatesOnStart;
-        stSpout = s.spoutSend; stSpoutOnly = s.spoutOnly;
+        stSpout = s.spoutSend; stSpoutRes = s.spoutRes; stSpoutView = s.spoutView;
         vdjState = VdjInstaller.GetState();
         stFixtures = CloneList(s.fixtures);
         LoadEditor();
@@ -353,11 +360,11 @@ public partial class VisualizerMenu : MonoBehaviour
         s.fixtures = CloneList(stFixtures);
         s.showStatusBar = stStatus;
         s.checkUpdatesOnStart = stUpdates;
-        s.spoutSend = stSpout; s.spoutOnly = stSpoutOnly;
-        if (!VRRig.IsVR) spout.Apply(s.spoutSend, s.spoutOnly);
+        s.spoutSend = stSpout; s.spoutRes = stSpoutRes; s.spoutView = stSpoutView;
         s.roomWidth = stRoomW; s.roomDepth = stRoomD; s.roomHeight = stRoomH;
         s.roomName = stRoomName.Trim();
         ShowRoom(stRoomW, stRoomD, stRoomH);
+        ApplySpout();
         Loc.En = stEn;
         s.language = stEn ? "en" : "cs";
         ApplyToPatch();
@@ -641,7 +648,7 @@ public partial class VisualizerMenu : MonoBehaviour
     void OnGUI()
     {
         EnsureStyles();
-        DrawSpoutOnly();
+        DrawSpoutScreen();
         if (!uiVisible) return;
         var e = Event.current;
 
@@ -735,18 +742,21 @@ public partial class VisualizerMenu : MonoBehaviour
         }
     }
 
-    // Režim „jen posílat obraz“: kamera do okna nekreslí – okno ukáže jen náhled toho, co odchází
-    void DrawSpoutOnly()
+    // Když se zároveň posílá do VirtualDJ, kamera kreslí do textury – okno ji tu zobrazí (pod menu)
+    void DrawSpoutScreen()
     {
-        if (spout == null || !spout.SendOnly || Event.current.type != EventType.Repaint) return;
-        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.blackTexture);
-        var tex = spout.Preview;
-        float top = BarH + 40 * k, bottom = StatusH + 60 * k;
-        float w = Mathf.Min(Screen.width - 40 * k, SpoutOutput.OnlyW * k), h = w * SpoutOutput.OnlyH / SpoutOutput.OnlyW;
-        if (h > Screen.height - top - bottom) { h = Mathf.Max(10f, Screen.height - top - bottom); w = h * SpoutOutput.OnlyW / SpoutOutput.OnlyH; }
-        var r = new Rect((Screen.width - w) * 0.5f, top, w, h);
-        if (tex != null) GUI.DrawTexture(r, tex, ScaleMode.ScaleToFit, false);
-        GUI.Label(new Rect(r.x, r.yMax + 10 * k, r.width, 40 * k), Loc.F("spoutOnlyInfo", SpoutOutput.SenderName, spout.Info), sDim);
+        if (spout == null || Event.current.type != EventType.Repaint) return;
+        var tex = spout.ScreenTexture;
+        if (tex != null) GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), tex, ScaleMode.StretchToFill, false);
+    }
+
+    // Spout podle nastavení (a při spuštění z VirtualDJ vždy zapnutý)
+    void ApplySpout()
+    {
+        if (spout == null || VRRig.IsVR) return;
+        bool fixedView = cams != null && s.spoutView >= 0 && s.spoutView < cams.Length;
+        var c = fixedView ? cams[s.spoutView] : default;
+        spout.Apply(s.spoutSend || startedByVdj, s.spoutRes, fixedView, c.pos, c.look);
     }
 
     // Na celé obrazovce je lišta schovaná a vysune se, až myš dojede ke spodnímu okraji
@@ -962,7 +972,23 @@ public partial class VisualizerMenu : MonoBehaviour
             GUILayout.Space(14 * k);
             GUILayout.Label(Loc.T("spoutHead"), sHead);
             stSpout = GUILayout.Toggle(stSpout, " " + Loc.T("spoutSend"), sToggle);
-            if (stSpout) stSpoutOnly = GUILayout.Toggle(stSpoutOnly, " " + Loc.F("spoutOnly", SpoutOutput.OnlyW, SpoutOutput.OnlyH, SpoutOutput.OnlyFps), sToggle);
+            if (stSpout)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Loc.T("spoutRes"), sLabel, GUILayout.Width(200 * k));
+                for (int i = 0; i < SpoutOutput.Sizes.Length; i++)
+                    if (GUILayout.Toggle(stSpoutRes == i, SpoutOutput.Sizes[i].x + "×" + SpoutOutput.Sizes[i].y, sTab) && stSpoutRes != i) stSpoutRes = i;
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Loc.T("spoutView"), sLabel, GUILayout.Width(200 * k));
+                if (GUILayout.Toggle(stSpoutView < 0, Loc.T("spoutViewWindow"), sTab) && stSpoutView >= 0) stSpoutView = -1;
+                for (int i = 0; i < CameraCount; i++)
+                    if (GUILayout.Toggle(stSpoutView == i, CameraName(i), sTab) && stSpoutView != i) stSpoutView = i;
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                GUILayout.Label(Loc.T("spoutEcoHint"), sDim);
+            }
             DrawVdjPlugin();
 #endif
         }
