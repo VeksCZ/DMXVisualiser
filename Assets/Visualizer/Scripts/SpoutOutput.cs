@@ -3,7 +3,7 @@ using UnityEngine;
 using Klak.Spout;
 
 // Posílá obraz scény přes Spout (sdílení textury přímo na grafické kartě, bez kopírování).
-// Přijme ho VirtualDJ pluginem SpoutVDJ (vizualizace „SpoutReceiver“), OBS, Resolume a další.
+// Ve VirtualDJ ho ukáže vlastní přijímač (Tools/VdjPlugin, instaluje VdjInstaller), dále OBS, Resolume a další.
 //  • Posílat obraz: kamera kreslí do okna jako dřív, Spout dostane kopii v rozlišení okna.
 //  • Jen posílat obraz: kamera kreslí jen do malého obrazu 640×360 při 30 FPS, okno ukazuje jen náhled,
 //    proces běží s nižší prioritou – grafika a procesor zůstanou VirtualDJ.

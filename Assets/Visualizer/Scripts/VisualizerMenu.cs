@@ -34,6 +34,7 @@ public partial class VisualizerMenu : MonoBehaviour
     // Dialog Nastavení – rozpracované hodnoty, potvrdí se OK / Použít
     int settingsTab;
     bool stEn, stStatus, stUpdates, stSpout, stSpoutOnly;
+    VdjInstaller.State vdjState = VdjInstaller.State.Unsupported;   // přijímač ve VirtualDJ, zjišťuje se při otevření nastavení
     List<FixtureEntry> stFixtures;
     readonly List<string> eName = new List<string>();
     readonly List<string> eUni = new List<string>();
@@ -227,6 +228,7 @@ public partial class VisualizerMenu : MonoBehaviour
         stStatus = s.showStatusBar;
         stUpdates = s.checkUpdatesOnStart;
         stSpout = s.spoutSend; stSpoutOnly = s.spoutOnly;
+        vdjState = VdjInstaller.GetState();
         stFixtures = CloneList(s.fixtures);
         LoadEditor();
         LoadRoomEditor();
@@ -961,7 +963,7 @@ public partial class VisualizerMenu : MonoBehaviour
             GUILayout.Label(Loc.T("spoutHead"), sHead);
             stSpout = GUILayout.Toggle(stSpout, " " + Loc.T("spoutSend"), sToggle);
             if (stSpout) stSpoutOnly = GUILayout.Toggle(stSpoutOnly, " " + Loc.F("spoutOnly", SpoutOutput.OnlyW, SpoutOutput.OnlyH, SpoutOutput.OnlyFps), sToggle);
-            GUILayout.Label(Loc.F("spoutHint", SpoutOutput.SenderName), sDim);
+            DrawVdjPlugin();
 #endif
         }
         else if (settingsTab == 1)
@@ -1162,4 +1164,41 @@ public partial class VisualizerMenu : MonoBehaviour
 
     static bool TryDeg(string s, out float v) =>
         float.TryParse((s ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+}
+
+public partial class VisualizerMenu
+{
+    // Přijímač pro VirtualDJ: stav a tlačítko, které ho zkopíruje do VirtualDJ (nic se nestahuje)
+    void DrawVdjPlugin()
+    {
+        GUILayout.Space(6 * k);
+        switch (vdjState)
+        {
+            case VdjInstaller.State.Unsupported:
+                GUILayout.Label(Loc.F("spoutHintOther", SpoutOutput.SenderName), sDim);
+                return;
+            case VdjInstaller.State.NoVirtualDJ:
+                GUILayout.Label(Loc.T("vdjMissing"), sDim);
+                GUILayout.Label(Loc.F("spoutHintOther", SpoutOutput.SenderName), sDim);
+                return;
+            case VdjInstaller.State.Installed:
+                GUILayout.Label(Loc.T("vdjInstalled"), sDim);
+                break;
+            default:
+                GUILayout.Label(Loc.T(vdjState == VdjInstaller.State.Outdated ? "vdjOutdated" : "vdjNotInstalled"), sDim);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(Loc.T(vdjState == VdjInstaller.State.Outdated ? "vdjUpdate" : "vdjInstall"), sButton, GUILayout.Width(260 * k)))
+                {
+                    string err = VdjInstaller.Install();
+                    vdjState = VdjInstaller.GetState();
+                    if (err == null) { stSpout = true; Flash(Loc.T("vdjDone")); }
+                    else Flash(Loc.T(err));
+                }
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                break;
+        }
+        GUILayout.Label(Loc.T("vdjHowTo"), sDim);
+        GUILayout.Label(Loc.F("spoutHintOther", SpoutOutput.SenderName), sDim);
+    }
 }
