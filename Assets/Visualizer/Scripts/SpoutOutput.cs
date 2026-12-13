@@ -244,40 +244,6 @@ static class VdjWatch
     }
 }
 
-// Okno aplikace: je minimalizované? a minimalizace při spuštění z VirtualDJ
-public static class AppWindow
-{
-    [DllImport("user32")] static extern bool IsIconic(IntPtr hwnd);
-    [DllImport("user32")] static extern bool ShowWindow(IntPtr hwnd, int cmd);
-    static IntPtr hwnd;
-
-    static IntPtr Handle()
-    {
-        if (hwnd == IntPtr.Zero)
-        {
-            try { hwnd = System.Diagnostics.Process.GetCurrentProcess().MainWindowHandle; } catch { }
-        }
-        return hwnd;
-    }
-
-    public static bool Minimized()
-    {
-#if UNITY_EDITOR
-        return false;
-#else
-        var h = Handle();
-        return h != IntPtr.Zero && IsIconic(h);
-#endif
-    }
-
-    public static void Minimize()
-    {
-#if !UNITY_EDITOR
-        var h = Handle();
-        if (h != IntPtr.Zero) ShowWindow(h, 6);   // SW_MINIMIZE
-#endif
-    }
-}
 #else
 // Quest: Spout není (jen Windows)
 public class SpoutOutput : MonoBehaviour
@@ -289,11 +255,5 @@ public class SpoutOutput : MonoBehaviour
     public Texture ScreenTexture => null;
     public string Info => "";
     public void Apply(bool send, int resolution, bool fixedView, Vector3 fixedPos, Vector3 fixedLook) { }
-}
-
-public static class AppWindow
-{
-    public static bool Minimized() => false;
-    public static void Minimize() { }
 }
 #endif

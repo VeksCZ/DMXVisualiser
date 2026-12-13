@@ -75,7 +75,7 @@ public:
 		info->PluginName = "DMX Visualiser";
 		info->Author = "VeksCZ";
 		info->Description = "Obraz z DMX Visualiseru (Spout). Pripoji se sam, jakmile vizualizer bezi.";
-		info->Version = "1.3";
+		info->Version = "1.4";
 		info->Bitmap = NULL;
 		info->Flags = VDJFLAG_VIDEO_OVERLAY | VDJFLAG_VIDEO_OUTPUTRESOLUTION;
 		return S_OK;
@@ -190,9 +190,9 @@ private:
 
 		STARTUPINFOW si = { sizeof(si) };
 		si.dwFlags = STARTF_USESHOWWINDOW;
-		si.wShowWindow = SW_SHOWMINNOACTIVE;   // nekrást VirtualDJ fokus
+		si.wShowWindow = SW_HIDE;   // okno schované, vizualizér je jen ikona v oznamovací oblasti
 		PROCESS_INFORMATION pi = {};
-		if (CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi))
+		if (CreateProcessW(exe, cmd, NULL, NULL, FALSE, BELOW_NORMAL_PRIORITY_CLASS, NULL, dir, &si, &pi))
 		{
 			CloseHandle(pi.hThread);
 			CloseHandle(pi.hProcess);

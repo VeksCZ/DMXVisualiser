@@ -35,8 +35,7 @@ public partial class VisualizerMenu : MonoBehaviour
     int settingsTab;
     bool stEn, stStatus, stUpdates, stSpout;
     int stSpoutRes, stSpoutView = -1;
-    bool startedByVdj;         // spuštěno z VirtualDJ (--vdj): posílat obraz i bez nastavení a okno minimalizovat
-    bool vdjMinimized;
+    bool startedByVdj;         // spuštěno z VirtualDJ (--vdj): posílat obraz i bez nastavení, okno jen jako ikona
     VdjInstaller.State vdjState = VdjInstaller.State.Unsupported;   // přijímač ve VirtualDJ, zjišťuje se při otevření nastavení
     List<FixtureEntry> stFixtures;
     readonly List<string> eName = new List<string>();
@@ -101,7 +100,7 @@ public partial class VisualizerMenu : MonoBehaviour
         scene.SetRoom(s.roomWidth, s.roomDepth, s.roomHeight);
         BuildCameras();
         spout = gameObject.AddComponent<SpoutOutput>();
-        startedByVdj = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "--vdj") >= 0;
+        startedByVdj = AppWindow.StartedByVdj;
         ApplySpout();
         if (!VRRig.IsVR) VdjInstaller.RefreshPath();
 
@@ -112,6 +111,11 @@ public partial class VisualizerMenu : MonoBehaviour
         winOpen[WinPanel] = s.panelOpen;
         if (VRRig.IsVR) { uiVisible = false; return; }   // v brýlích se 2D menu nekreslí (VR menu přijde zvlášť)
         SetCamera(s.cameraPreset);
+        if (!AppWindow.InTray) ApplyWindowMode();   // schované v ikoně: okno nastavit, až ho uživatel otevře
+    }
+
+    void ApplyWindowMode()
+    {
         if (s.fullscreen) GoFullscreen();
         else if (!Application.isEditor) Screen.SetResolution(s.windowWidth, s.windowHeight, FullScreenMode.Windowed);
         if (WindowFeatures) StartCoroutine(RestoreWindow());
@@ -119,8 +123,14 @@ public partial class VisualizerMenu : MonoBehaviour
 
     void Update()
     {
-        // Spuštěno z VirtualDJ: hned minimalizovat, kreslí se jen obraz pro VirtualDJ
-        if (startedByVdj && !vdjMinimized && Time.frameCount > 3) { vdjMinimized = true; AppWindow.Minimize(); }
+        // Spuštěno z VirtualDJ a schované v ikoně: kliknutím na ikonu otevřít okno
+        if (AppWindow.OpenRequested)
+        {
+            AppWindow.OpenRequested = false;
+            AppWindow.Show();
+            if (!VRRig.IsVR) ApplyWindowMode();
+        }
+        AppWindow.KeepHidden();
         fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f), 0.05f);
         ppsTimer += Time.unscaledDeltaTime;
         if (ppsTimer >= 1f && artnet != null)
