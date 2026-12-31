@@ -15,6 +15,7 @@ public partial class VisualizerMenu : MonoBehaviour
     ArtNetReceiver artnet;
     Updater updater;
     QuestTools quest;          // jen Windows: instalace a nastavení Quest aplikace přes ADB
+    SpoutOutput spout;         // obraz přes Spout (VirtualDJ, OBS…), jen Windows
     bool questDetected;
     VisualizerSettings s;
 
@@ -26,13 +27,16 @@ public partial class VisualizerMenu : MonoBehaviour
     float msgTime;
 
     // Okna
-    const int WinPanel = 0, WinSettings = 1, WinControls = 2, WinUpdates = 3, WinAbout = 4;
-    readonly bool[] winOpen = new bool[5];
-    readonly Rect[] winRect = new Rect[5];
+    const int WinPanel = 0, WinSettings = 1, WinControls = 2, WinUpdates = 3, WinAbout = 4, WinMonitor = 5;
+    readonly bool[] winOpen = new bool[6];
+    readonly Rect[] winRect = new Rect[6];
 
     // Dialog Nastavení – rozpracované hodnoty, potvrdí se OK / Použít
     int settingsTab;
-    bool stEn, stStatus, stUpdates;
+    bool stEn, stStatus, stUpdates, stSpout;
+    int stSpoutRes, stSpoutView = -1;
+    bool startedByVdj;         // spuštěno z VirtualDJ (--vdj): posílat obraz i bez nastavení, okno jen jako ikona
+    VdjInstaller.State vdjState = VdjInstaller.State.Unsupported;   // přijímač ve VirtualDJ, zjišťuje se při otevření nastavení
     List<FixtureEntry> stFixtures;
     readonly List<string> eName = new List<string>();
     readonly List<string> eUni = new List<string>();
@@ -51,7 +55,7 @@ public partial class VisualizerMenu : MonoBehaviour
     int selectIndex, selectFor;
     Vector2 lightsScroll, detailScroll, pickScroll;
     bool rigDirty;                 // seznam v dialogu se změnil – náhled ve scéně postavit znovu
-    int popup;                     // 0 = nic, 1 = režim kanálů, 2 = přidat světlo, 3 = import sestavy
+    int popup;                     // 0 = nic, 1 = režim kanálů, 2 = přidat světlo, 3 = import sestavy, 4 = projekt SoundSwitche
     Rect popupAnchor;
     string rigName = "";
     string[] rigFiles;
@@ -65,8 +69,8 @@ public partial class VisualizerMenu : MonoBehaviour
 
     float k = 1f;
     bool stylesReady;
-    GUIStyle sBar, sBarItem, sDrop, sDropItem, sWin, sWinTitle, sClose, sMin, sMini, sLabel, sHead, sDim, sWarn, sButton, sBig, sTab, sField, sToggle, sStatus, sListItem, sSelect;
-    string[] winTitles = new string[5];
+    GUIStyle sBar, sBarItem, sDrop, sDropItem, sWin, sWinTitle, sClose, sMin, sMini, sLabel, sHead, sDim, sWarn, sButton, sBig, sTab, sField, sToggle, sStatus, sListItem, sSelect, sDot;
+    string[] winTitles = new string[6];
     Texture2D tBar, tDrop, tWin, tHover, tOn, tStatus, tTabOn, tCloseHover;
 
     bool IsFullscreen => Screen.fullScreenMode != FullScreenMode.Windowed;
@@ -93,16 +97,12 @@ public partial class VisualizerMenu : MonoBehaviour
         Application.runInBackground = true;
         Application.targetFrameRate = VRRig.IsVR ? -1 : 60;   // v brýlích určuje snímky headset (72–120 Hz)
 
-        float back = -scene.roomDepth * 0.5f;
-        float front = -back;
-        float rig = back + 1.3f;
-        cams = new[]
-        {
-            new Cam { key = "camHost",  pos = new Vector3(0, 1.7f, front - 1.5f),               look = new Vector3(0, 1.6f, rig) },
-            new Cam { key = "camFloor", pos = new Vector3(1.8f, 1.7f, rig + 6.5f),              look = new Vector3(0, 1.6f, rig) },
-            new Cam { key = "camDJ",    pos = new Vector3(0, 1.75f, rig + 1.1f),                look = new Vector3(0, 1.0f, front) },
-            new Cam { key = "camTop",   pos = new Vector3(0, scene.ceiling - 0.15f, rig + 4.5f), look = new Vector3(0, 0f, rig + 1.2f) },
-        };
+        scene.SetRoom(s.roomWidth, s.roomDepth, s.roomHeight);
+        BuildCameras();
+        spout = gameObject.AddComponent<SpoutOutput>();
+        startedByVdj = AppWindow.StartedByVdj;
+        ApplySpout();
+        if (!VRRig.IsVR) VdjInstaller.RefreshPath();
 
         ApplyToPatch();
         if (patch != null && s.hazeDensity >= 0f) patch.hazeDensity = Mathf.Clamp01(s.hazeDensity);
@@ -111,6 +111,11 @@ public partial class VisualizerMenu : MonoBehaviour
         winOpen[WinPanel] = s.panelOpen;
         if (VRRig.IsVR) { uiVisible = false; return; }   // v brýlích se 2D menu nekreslí (VR menu přijde zvlášť)
         SetCamera(s.cameraPreset);
+        if (!AppWindow.InTray) ApplyWindowMode();   // schované v ikoně: okno nastavit, až ho uživatel otevře
+    }
+
+    void ApplyWindowMode()
+    {
         if (s.fullscreen) GoFullscreen();
         else if (!Application.isEditor) Screen.SetResolution(s.windowWidth, s.windowHeight, FullScreenMode.Windowed);
         if (WindowFeatures) StartCoroutine(RestoreWindow());
@@ -118,6 +123,18 @@ public partial class VisualizerMenu : MonoBehaviour
 
     void Update()
     {
+        // Spuštěno z VirtualDJ a schované v ikoně: okno otevře kliknutí na ikonu nebo další ruční spuštění programu
+        bool secondCopy = SingleInstance.ShowRequested();
+        if (AppWindow.OpenRequested || secondCopy)
+        {
+            AppWindow.OpenRequested = false;
+            bool wasInTray = AppWindow.InTray;
+            AppWindow.Show();
+            if (wasInTray && !VRRig.IsVR) ApplyWindowMode();
+            if (secondCopy) SingleInstance.ConfirmShown();
+        }
+        AppWindow.KeepHidden();
+        QuitWithVirtualDj();
         fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f), 0.05f);
         ppsTimer += Time.unscaledDeltaTime;
         if (ppsTimer >= 1f && artnet != null)
@@ -128,6 +145,7 @@ public partial class VisualizerMenu : MonoBehaviour
         }
 
         RescueWindow();
+        UpdateMonitor();
 
         if (GUIUtility.keyboardControl != 0) return;   // píše se do textového pole
 #if ENABLE_INPUT_SYSTEM
@@ -188,6 +206,7 @@ public partial class VisualizerMenu : MonoBehaviour
     void ApplyVisibility()
     {
         if (scene == null || patch == null) return;
+        ShowRoom(s.roomWidth, s.roomDepth, s.roomHeight);
         rigDirty = false;
         scene.Rebuild(patch.fixtures);
     }
@@ -229,8 +248,11 @@ public partial class VisualizerMenu : MonoBehaviour
         stEn = Loc.En;
         stStatus = s.showStatusBar;
         stUpdates = s.checkUpdatesOnStart;
+        stSpout = s.spoutSend; stSpoutRes = s.spoutRes; stSpoutView = s.spoutView;
+        vdjState = VdjInstaller.GetState();
         stFixtures = CloneList(s.fixtures);
         LoadEditor();
+        LoadRoomEditor();
         settingsError = null;
         rigDirty = true;
         popup = 0;
@@ -294,22 +316,20 @@ public partial class VisualizerMenu : MonoBehaviour
         RemoveEditorRow(i);
     }
 
-    // Nové světlo podle profilu: za vybrané, první volná adresa za posledním světlem
+    // Nové světlo podle profilu: za vybrané, první volná adresa (v plném universe 1 až v dalším)
     void AddFixture(FixtureProfile p)
     {
         var f = new FixtureEntry(p.id, p.Label, 1);
         if (!p.IsProp)
         {
-            int end = 0;
+            var used = new List<AddressFinder.Block>();
             for (int i = 0; i < stFixtures.Count; i++)
             {
-                var q = stFixtures[i].Profile;
-                if (q == null || q.IsProp) continue;
-                if (int.TryParse(eUni[i], out int u) && u == 1 && int.TryParse(eAddr[i], out int a))
-                    end = Mathf.Max(end, a + q.Channels(eMode[i]) - 1);
+                int ch = EditorChannels(i);
+                if (ch > 0 && int.TryParse(eUni[i], out int u) && int.TryParse(eAddr[i], out int a))
+                    used.Add(new AddressFinder.Block(u, a, ch));
             }
-            int ch = p.Channels(0);
-            f.address = end + ch <= 512 ? end + 1 : 1;
+            AddressFinder.Find(used, p.Channels(0), out f.universe, out f.address);
         }
         int at = stFixtures.Count == 0 ? 0 : Mathf.Clamp(selFixture + 1, 0, stFixtures.Count);
         stFixtures.Insert(at, f);
@@ -352,6 +372,11 @@ public partial class VisualizerMenu : MonoBehaviour
         s.fixtures = CloneList(stFixtures);
         s.showStatusBar = stStatus;
         s.checkUpdatesOnStart = stUpdates;
+        s.spoutSend = stSpout; s.spoutRes = stSpoutRes; s.spoutView = stSpoutView;
+        s.roomWidth = stRoomW; s.roomDepth = stRoomD; s.roomHeight = stRoomH;
+        s.roomName = stRoomName.Trim();
+        ShowRoom(stRoomW, stRoomD, stRoomH);
+        ApplySpout();
         Loc.En = stEn;
         s.language = stEn ? "en" : "cs";
         ApplyToPatch();
@@ -449,12 +474,18 @@ public partial class VisualizerMenu : MonoBehaviour
         s.Save();
     }
 
+    void ToggleMonitor()
+    {
+        if (winOpen[WinMonitor]) winOpen[WinMonitor] = false;
+        else OpenWindow(WinMonitor);
+    }
+
     void OpenWindow(int w)
     {
         winOpen[w] = true;
         if (winRect[w].width < 1)
         {
-            float width = w == WinSettings ? 720 : w == WinPanel ? 340 : 440;
+            float width = w == WinSettings ? 720 : w == WinMonitor ? 760 : w == WinPanel ? 340 : 440;
             float x = w == WinPanel ? 16 * k : 380 * k;
             winRect[w] = new Rect(x, 40 * k, width * k, 10);
         }
@@ -469,6 +500,18 @@ public partial class VisualizerMenu : MonoBehaviour
         if (s == null) return;
         if (patch != null) s.hazeDensity = patch.hazeDensity;
         if (scene != null) s.sceneHaze = scene.haze;
+    }
+
+    // Vizualizér, který spustil VirtualDJ a uživatel ho neotevřel (je pořád jen ikona), skončí spolu s VirtualDJ.
+    float nextHostCheck;
+    void QuitWithVirtualDj()
+    {
+        if (!AppWindow.StartedByVdj || !AppWindow.InTray || Time.unscaledTime < nextHostCheck) return;
+        nextHostCheck = Time.unscaledTime + 0.5f;
+        if (!VdjHost.Closed(Time.unscaledTime)) return;
+        nextHostCheck = float.MaxValue;
+        Debug.Log("VirtualDJ skončil – schovaný vizualizér se ukončuje.");
+        Quit();
     }
 
     void Quit()
@@ -520,6 +563,7 @@ public partial class VisualizerMenu : MonoBehaviour
                 break;
             case 1:
                 l.Add(It(Loc.T("panelMenu"), TogglePanel, null, winOpen[WinPanel]));
+                l.Add(It(Loc.T("monitorMenu"), ToggleMonitor, null, winOpen[WinMonitor]));
                 l.Add(It(Loc.T("fullscreen"), ToggleFullscreen, "F11", IsFullscreen));
                 l.Add(It(Loc.T("freeze"), ToggleFreeze, "F10", patch != null && patch.frozen));
                 break;
@@ -613,6 +657,8 @@ public partial class VisualizerMenu : MonoBehaviour
         sListItem = new GUIStyle(sDropItem) { fixedHeight = 24 * k };
         sListItem.onNormal.background = sListItem.onHover.background = sListItem.onActive.background = tTabOn;
         sListItem.onNormal.textColor = sListItem.onHover.textColor = Color.white;
+        sDot = new GUIStyle { fontSize = fs, alignment = TextAnchor.MiddleCenter, fixedHeight = 24 * k };
+        sDot.normal.textColor = Color.white;
         sSelect = new GUIStyle(GUI.skin.button) { fontSize = fs, alignment = TextAnchor.MiddleLeft, fixedHeight = 24 * k, padding = new RectOffset((int)(8 * k), (int)(8 * k), 0, 0) };
 
         sStatus = new GUIStyle { fontSize = Mathf.RoundToInt(12 * k), alignment = TextAnchor.MiddleLeft, padding = new RectOffset((int)(10 * k), (int)(10 * k), 0, 0), richText = true };
@@ -626,13 +672,14 @@ public partial class VisualizerMenu : MonoBehaviour
     void OnGUI()
     {
         EnsureStyles();
+        DrawSpoutScreen();
         if (!uiVisible) return;
         var e = Event.current;
 
         if (openMenu >= 0 && e.type == EventType.MouseDown && !dropRect.Contains(e.mousePosition) && !new Rect(0, 0, Screen.width, BarH).Contains(e.mousePosition))
             openMenu = -1;
 
-        string[] titles = { Loc.T("panelTitle"), Loc.T("settingsTitle"), Loc.T("controlsTitle"), Loc.T("updatesTitle"), Loc.T("aboutTitle") };
+        string[] titles = { Loc.T("panelTitle"), Loc.T("settingsTitle"), Loc.T("controlsTitle"), Loc.T("updatesTitle"), Loc.T("aboutTitle"), Loc.T("monitorTitle") };
         winTitles = titles;
         for (int w = 0; w < winOpen.Length; w++)
         {
@@ -719,9 +766,36 @@ public partial class VisualizerMenu : MonoBehaviour
         }
     }
 
+    // Když se zároveň posílá do VirtualDJ, kamera kreslí do textury – okno ji tu zobrazí (pod menu)
+    void DrawSpoutScreen()
+    {
+        if (spout == null || Event.current.type != EventType.Repaint) return;
+        var tex = spout.ScreenTexture;
+        if (tex != null) GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), tex, ScaleMode.StretchToFill, false);
+    }
+
+    // Spout podle nastavení (a při spuštění z VirtualDJ vždy zapnutý)
+    void ApplySpout()
+    {
+        if (spout == null || VRRig.IsVR) return;
+        bool fixedView = cams != null && s.spoutView >= 0 && s.spoutView < cams.Length;
+        var c = fixedView ? cams[s.spoutView] : default;
+        spout.Apply(s.spoutSend || startedByVdj, s.spoutRes, fixedView, c.pos, c.look);
+    }
+
+    // Na celé obrazovce je lišta schovaná a vysune se, až myš dojede ke spodnímu okraji
+    float statusShow = 1f;
+
     void DrawStatusBar()
     {
         if (!s.showStatusBar) return;
+        if (!IsFullscreen) statusShow = 1f;
+        else if (Event.current.type == EventType.Repaint)
+        {
+            bool near = Event.current.mousePosition.y >= Screen.height - StatusH * 1.5f;
+            statusShow = Mathf.MoveTowards(statusShow, near ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+        }
+        if (statusShow <= 0.001f) return;
         bool has = artnet != null && artnet.HasData;
         bool demo = patch != null && patch.forceDemo;
         string state = demo ? "<color=#f0b040>◐ " + Loc.T("demo") + "</color>"
@@ -739,8 +813,9 @@ public partial class VisualizerMenu : MonoBehaviour
             + "    |    " + Loc.T("universe") + ": " + string.Join(", ", unis)
             + "    |    " + Loc.T("camera") + ": " + Loc.T(cams[Mathf.Clamp(s.cameraPreset, 0, cams.Length - 1)].key)
             + "    |    Haze " + HazePercent() + " %"
+            + (spout != null && spout.Sending ? "    |    Spout " + spout.Info : "")
             + "    |    " + Mathf.RoundToInt(fps) + " FPS";
-        GUI.Label(new Rect(0, Screen.height - StatusH, Screen.width, StatusH), text, sStatus);
+        GUI.Label(new Rect(0, Screen.height - StatusH * statusShow, Screen.width, StatusH), text, sStatus);
     }
 
     bool LiveData => artnet != null && artnet.HasData && patch != null && !patch.forceDemo;
@@ -770,6 +845,7 @@ public partial class VisualizerMenu : MonoBehaviour
             case WinSettings: DrawSettings(); break;
             case WinControls: GUILayout.Label(Loc.T("controlsText"), sLabel); break;
             case WinUpdates: DrawUpdates(); break;
+            case WinMonitor: DrawMonitor(); break;
             case WinAbout: GUILayout.Label(Loc.F("aboutText", Application.version), sLabel); break;
         }
         GUI.DragWindow(new Rect(0, 0, 10000, 30 * k));
@@ -893,6 +969,7 @@ public partial class VisualizerMenu : MonoBehaviour
         GUILayout.BeginHorizontal();
         if (GUILayout.Toggle(settingsTab == 0, Loc.T("tabGeneral"), sTab)) settingsTab = 0;
         if (GUILayout.Toggle(settingsTab == 1, Loc.T("tabLights"), sTab)) settingsTab = 1;
+        if (GUILayout.Toggle(settingsTab == 4, Loc.T("tabRoom"), sTab)) settingsTab = 4;
         if (GUILayout.Toggle(settingsTab == 2, Loc.T("tabArtNet"), sTab)) settingsTab = 2;
         if (quest != null && GUILayout.Toggle(settingsTab == 3, Loc.T("tabQuest"), sTab)) settingsTab = 3;
         GUILayout.EndHorizontal();
@@ -915,10 +992,37 @@ public partial class VisualizerMenu : MonoBehaviour
             GUILayout.Space(10 * k);
             stStatus = GUILayout.Toggle(stStatus, " " + Loc.T("showStatusBar"), sToggle);
             stUpdates = GUILayout.Toggle(stUpdates, " " + Loc.T("checkUpdatesOnStart"), sToggle);
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+            GUILayout.Space(14 * k);
+            GUILayout.Label(Loc.T("spoutHead"), sHead);
+            stSpout = GUILayout.Toggle(stSpout, " " + Loc.T("spoutSend"), sToggle);
+            if (stSpout)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Loc.T("spoutRes"), sLabel, GUILayout.Width(200 * k));
+                for (int i = 0; i < SpoutOutput.Sizes.Length; i++)
+                    if (GUILayout.Toggle(stSpoutRes == i, SpoutOutput.Sizes[i].x + "×" + SpoutOutput.Sizes[i].y, sTab) && stSpoutRes != i) stSpoutRes = i;
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Loc.T("spoutView"), sLabel, GUILayout.Width(200 * k));
+                if (GUILayout.Toggle(stSpoutView < 0, Loc.T("spoutViewWindow"), sTab) && stSpoutView >= 0) stSpoutView = -1;
+                for (int i = 0; i < CameraCount; i++)
+                    if (GUILayout.Toggle(stSpoutView == i, CameraName(i), sTab) && stSpoutView != i) stSpoutView = i;
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                GUILayout.Label(Loc.T("spoutEcoHint"), sDim);
+            }
+            DrawVdjPlugin();
+#endif
         }
         else if (settingsTab == 1)
         {
             DrawLightsEditor();
+        }
+        else if (settingsTab == 4)
+        {
+            DrawRoom();
         }
         else if (settingsTab == 3 && quest != null)
         {
@@ -996,6 +1100,11 @@ public partial class VisualizerMenu : MonoBehaviour
             profs = ProfileLibrary.All;
             foreach (var p in profs) labels.Add((p.IsProp ? "▫  " : p.IsHazer ? "≈  " : "•  ") + p.Label);
         }
+        else if (popup == 4)
+        {
+            if (ssItems.Count == 0) labels.Add(Loc.T("ssNone"));
+            else foreach (var it in ssItems) labels.Add(SsLabel(it));
+        }
         else
         {
             if (rigFiles == null || rigFiles.Length == 0) labels.Add(Loc.T("rigNone"));
@@ -1011,8 +1120,10 @@ public partial class VisualizerMenu : MonoBehaviour
         {
             var r = new Rect(0, 2 * k + j * ih, w - 18 * k, ih);
             if (!GUI.Button(r, labels[j], sDropItem)) continue;
+            int popupWas = popup;
             popup = 0;
-            if (profs != null) AddFixture(profs[j]);
+            if (popupWas == 4) { if (j < ssItems.Count) ImportSoundSwitch(ssItems[j]); }
+            else if (profs != null) AddFixture(profs[j]);
             else if (rigFiles != null && j < rigFiles.Length) ImportRig(rigFiles[j]);
         }
         GUI.EndScrollView();
@@ -1103,4 +1214,41 @@ public partial class VisualizerMenu : MonoBehaviour
 
     static bool TryDeg(string s, out float v) =>
         float.TryParse((s ?? "").Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+}
+
+public partial class VisualizerMenu
+{
+    // Přijímač pro VirtualDJ: stav a tlačítko, které ho zkopíruje do VirtualDJ (nic se nestahuje)
+    void DrawVdjPlugin()
+    {
+        GUILayout.Space(6 * k);
+        switch (vdjState)
+        {
+            case VdjInstaller.State.Unsupported:
+                GUILayout.Label(Loc.F("spoutHintOther", SpoutOutput.SenderName), sDim);
+                return;
+            case VdjInstaller.State.NoVirtualDJ:
+                GUILayout.Label(Loc.T("vdjMissing"), sDim);
+                GUILayout.Label(Loc.F("spoutHintOther", SpoutOutput.SenderName), sDim);
+                return;
+            case VdjInstaller.State.Installed:
+                GUILayout.Label(Loc.T("vdjInstalled"), sDim);
+                break;
+            default:
+                GUILayout.Label(Loc.T(vdjState == VdjInstaller.State.Outdated ? "vdjOutdated" : "vdjNotInstalled"), sDim);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(Loc.T(vdjState == VdjInstaller.State.Outdated ? "vdjUpdate" : "vdjInstall"), sButton, GUILayout.Width(260 * k)))
+                {
+                    string err = VdjInstaller.Install();
+                    vdjState = VdjInstaller.GetState();
+                    if (err == null) { stSpout = true; Flash(Loc.T("vdjDone")); }
+                    else Flash(Loc.T(err));
+                }
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
+                break;
+        }
+        GUILayout.Label(Loc.T("vdjHowTo"), sDim);
+        GUILayout.Label(Loc.F("spoutHintOther", SpoutOutput.SenderName), sDim);
+    }
 }

@@ -1,0 +1,38 @@
+{
+  "id": "martin-thrill-vertical-fogger",
+  "name": "THRILL Vertical Fogger",
+  "manufacturer": "Martin",
+  "kind": "light",
+  "placement": "floor",
+  "notes": "Podle manuálu 7 kanálů, SoundSwitch jich obsazuje 8. Sloup kouře se nevykresluje, kouř jen zahustí haze v sále. Předvolené barvy (kanál 7) se nevykreslují; úhel LED je odhad.",
+  "parts": [
+    { "type": "par", "name": "LED", "pos": [0, 0.27, 0], "rot": [-90, 0, 0], "housing": "box", "box": [0.16, 0.16, 0.03], "size": 0.14, "beam": 25, "field": 40, "beamLength": 5 }
+  ],
+  "shapes": [
+    { "shape": "cube", "pos": [0, 0.13, 0], "size": [0.51, 0.22, 0.376] }
+  ],
+  "modes": [
+    { "name": "8ch (SoundSwitch)", "channels": 8, "controls": [
+      { "fn": "haze", "ch": 1, "part": 0, "ranges": [
+        { "from": 0, "to": 127, "type": "off" },
+        { "from": 128, "to": 255, "type": "on" } ] },
+      { "fn": "shutter", "ch": 2, "part": 0, "ranges": [
+        { "from": 0, "to": 7, "type": "closed" },
+        { "from": 8, "to": 15, "type": "open" },
+        { "from": 16, "to": 131, "type": "strobe", "a": 1, "b": 20 },
+        { "from": 132, "to": 139, "type": "open" },
+        { "from": 140, "to": 181, "type": "pulse", "a": 2, "b": 15 },
+        { "from": 182, "to": 189, "type": "open" },
+        { "from": 190, "to": 231, "type": "pulse", "a": 2, "b": 15 },
+        { "from": 232, "to": 239, "type": "open" },
+        { "from": 240, "to": 247, "type": "random", "a": 2, "b": 15 },
+        { "from": 248, "to": 255, "type": "open" } ] },
+      { "fn": "dimmer", "ch": 3, "part": 0 },
+      { "fn": "red", "ch": 4, "part": 0 },
+      { "fn": "green", "ch": 5, "part": 0 },
+      { "fn": "blue", "ch": 6, "part": 0 },
+      { "fn": "none", "ch": 7, "part": 0 },
+      { "fn": "none", "ch": 8, "part": 0 }
+    ] }
+  ]
+}

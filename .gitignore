@@ -48,3 +48,6 @@ Thumbs.db
 # .NET testy
 /Tools/Tests/**/bin/
 /Tools/Tests/**/obj/
+
+# Mezivýstup přijímače pro VirtualDJ
+/Tools/VdjPlugin/obj/

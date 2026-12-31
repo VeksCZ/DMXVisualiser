@@ -269,6 +269,15 @@ public sealed class UniverseStore
         lock (gate) return data[universe] != null && nowMs - lastMs[universe] <= timeoutMs;
     }
 
+    // Universa (od 0), která dostala data v posledních timeoutMs.
+    public void ActiveList(long nowMs, System.Collections.Generic.List<int> result, int timeoutMs = SourceTimeoutMs)
+    {
+        result.Clear();
+        lock (gate)
+            for (int u = 0; u < MaxUniverses; u++)
+                if (data[u] != null && nowMs - lastMs[u] <= timeoutMs) result.Add(u);
+    }
+
     // Kolik universů dostalo data v posledních timeoutMs (pro stavový řádek).
     public int ActiveCount(long nowMs, int timeoutMs = SourceTimeoutMs)
     {

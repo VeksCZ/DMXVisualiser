@@ -63,7 +63,6 @@ public class DmxPatch : MonoBehaviour
     public float holdSeconds = 3f;
     const float FadeSeconds = 2f;
     float lastLive = -999f;
-    readonly byte[] fadeBuf = new byte[512];
 
     [HideInInspector] public List<FixtureEntry> fixtures = new List<FixtureEntry>();
 
@@ -123,8 +122,8 @@ public class DmxPatch : MonoBehaviour
             if (fi.entry.hidden) { DmxEngine.Blackout(fi); continue; }
             var d = Uni(fi.entry.universe - 1);
             if (d == null) continue;
-            if (level < 1f) d = Faded(fi, d, level);
             DmxEngine.Apply(fi, d);
+            if (level < 1f) DmxEngine.Dim(fi, level);
             hazeOut = Mathf.Max(hazeOut, fi.hazeOut);
         }
 
@@ -133,37 +132,6 @@ public class DmxPatch : MonoBehaviour
         hazeDensity -= hazeDensity * hazeDecay * Time.deltaTime;
         hazeDensity = Mathf.Clamp01(hazeDensity);
         scene.haze = Mathf.Clamp(0.05f + hazeDensity * hazeToBeam, 0f, 3f);
-    }
-
-    // Kopie dat s ztlumeným jasem: u světel s dimmerem se ztlumí dimmer, jinak barevné kanály.
-    byte[] Faded(FixtureInstance fi, byte[] src, float level)
-    {
-        var m = fi.profile != null ? fi.profile.Mode(fi.entry.mode) : null;
-        if (m == null || m.controls == null) return src;
-        Buffer.BlockCopy(src, 0, fadeBuf, 0, 512);
-        bool hasDimmer = false;
-        foreach (var c in m.controls) if (c != null && c.fn == "dimmer") { hasDimmer = true; break; }
-        int baseCh = fi.entry.address - 1;
-        foreach (var c in m.controls)
-        {
-            if (c == null || c.ch < 1) continue;
-            bool scale;
-            switch (c.fn)
-            {
-                case "dimmer": scale = true; break;
-                case "red": case "green": case "blue": case "white": case "amber": case "uv": scale = !hasDimmer; break;
-                default: scale = false; break;
-            }
-            int i = baseCh + c.ch - 1;
-            if (scale && i >= 0 && i < 512) fadeBuf[i] = (byte)(fadeBuf[i] * level);
-            else if (c.fn == "pixels")
-            {
-                // pixelový režim tuby: všechny barevné kanály pixelů
-                int n = Mathf.Max(1, c.count) * (string.IsNullOrEmpty(c.layout) ? 3 : c.layout.Length);
-                for (int k = 0; k < n && i + k < 512; k++) if (i + k >= 0) fadeBuf[i + k] = (byte)(fadeBuf[i + k] * level);
-            }
-        }
-        return fadeBuf;
     }
 
     // ---- Test světla: vybrané světlo ~4 s bliká bíle (1 Hz), hlavy míří na střed. Ověří adresu a režim bez SoundSwitche. ----
@@ -194,12 +162,19 @@ public class DmxPatch : MonoBehaviour
             if (i < 0 || i >= 512) continue;
             switch (c.fn)
             {
-                case "dimmer": case "red": case "green": case "blue": case "white": case "haze":
+                case "dimmer": case "red": case "green": case "blue": case "white": case "haze": case "ledLevel":
                     testBuf[i] = on ? (byte)255 : (byte)0; break;
                 case "shutter":
                 {
                     var open = c.ranges != null ? Array.Find(c.ranges, r => r != null && r.type == "open") : null;
                     testBuf[i] = open != null ? (byte)((open.from + open.to) / 2) : (byte)255;
+                    break;
+                }
+                case "color": testBuf[i] = on ? DmxEngine.TestColor(c.ranges) : (byte)0; break;   // derby, laser: barvu volí rozsah, ne R/G/B
+                case "pixels":
+                {
+                    int n = Mathf.Max(1, c.count) * (string.IsNullOrEmpty(c.layout) ? 3 : c.layout.Length);
+                    for (int k = 0; on && k < n && i + k < 512; k++) testBuf[i + k] = 255;
                     break;
                 }
                 case "pan": case "tilt": testBuf[i] = 128; break;

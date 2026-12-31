@@ -20,6 +20,7 @@
 - **Profily světel v JSON** – nové světlo přidáš souborem do složky `Profiles`, bez nového buildu. Popis formátu: [Docs/PROFILES.md](Docs/PROFILES.md).
 - **Sestava jako soubor** – export / import celé sestavy (světla, adresy, kalibrace, umístění, vlastní profily) pro kolegu nebo jiný počítač.
 - **Libovolný počet světel** – přidávání, odebírání a řazení v seznamu, vlastní umístění každého světla ve scéně.
+- **Obraz do VirtualDJ, OBS a dalších (Spout)** – *Nastavení → Obecné*: okno dál ukazuje celý program a do VirtualDJ jde zmenšený obraz (640×360, 960×540 nebo 1280×720), buď stejný jako okno, nebo z vybrané předvolby kamery. Kreslí se jen tehdy, když ho VirtualDJ opravdu ukazuje. Minimalizované okno kreslí jen obraz pro VirtualDJ, s nižší prioritou, aby grafika zůstala VirtualDJ. Přijímač je přibalený: v nastavení stačí kliknout na *Přidat do VirtualDJ* (nic se nestahuje) a ve VirtualDJ zapnout video efekt *DMXVisualiserVDJ*. Na pořadí spouštění nezáleží. Když vizualizér neběží, VirtualDJ ho spustí sám, schovaný jako ikona v oznamovací oblasti; okno otevře kliknutí na ikonu nebo běžné spuštění programu. Pokud ho neotevřeš, zavře se spolu s VirtualDJ. OBS, Resolume a další najdou obraz jako běžný zdroj Spout.
 - **Automatické aktualizace** – Windows verze si sama stáhne nové vydání z GitHubu.
 - **Meta Quest 3** – nativní VR aplikace: menu v brýlích, ovladače, pohyb pákami a teleport, volitelně passthrough a naskenovaná místnost s umístěním DJ stolu.
 
@@ -34,6 +35,10 @@
 | Light4Me Black Par 30x3W | 9ch |
 | BeamZ DerbyStrobe | 6ch |
 | BeamZ MHL820 Double Helix | 18ch |
+| Chauvet GigBAR 2 | 23ch |
+| Light4Me Kula LED Flower | 8ch |
+| SHEHDS Flat Par 7x18W | 9ch |
+| Martin THRILL Vertical Fogger | 8ch |
 
 Rozložení kanálů odpovídá profilům v knihovně SoundSwitche. Další světla jde přidat vlastním profilem (viz [Docs/PROFILES.md](Docs/PROFILES.md)).
 
@@ -73,6 +78,7 @@ A 3D DMX lighting visualiser for **SoundSwitch**. It receives Art-Net straight f
 - **JSON fixture profiles** – add a new fixture by dropping a file into the `Profiles` folder, no rebuild needed. Format: [Docs/PROFILES.md](Docs/PROFILES.md).
 - **Rig as a file** – export / import the whole rig (fixtures, addresses, calibration, placement, custom profiles) for a colleague or another PC.
 - **Any number of fixtures** – add, remove and reorder fixtures, custom placement of each fixture in the scene.
+- **Image for VirtualDJ, OBS and others (Spout)** – *Settings → General*: the window keeps showing the full program and VirtualDJ gets a smaller image (640×360, 960×540 or 1280×720), either the same as the window or from a chosen camera preset. It is drawn only while VirtualDJ actually shows it. A minimised window draws only the VirtualDJ image, with lower priority, leaving the GPU to VirtualDJ. The receiver is bundled: click *Add to VirtualDJ* in the settings (nothing is downloaded) and turn on the *DMXVisualiserVDJ* video effect in VirtualDJ. Start order does not matter. If the visualiser is not running, VirtualDJ starts it, hidden as a tray icon; click the icon or start the program as usual to open its window. If you never open it, it closes together with VirtualDJ. OBS, Resolume and others see it as a regular Spout source.
 - **Automatic updates** – the Windows version downloads new releases from GitHub by itself.
 - **Meta Quest 3** – native VR app: in-headset menu, controllers, stick locomotion and teleport, optional passthrough and scanned room with DJ table placement.
 
@@ -87,6 +93,10 @@ A 3D DMX lighting visualiser for **SoundSwitch**. It receives Art-Net straight f
 | Light4Me Black Par 30x3W | 9ch |
 | BeamZ DerbyStrobe | 6ch |
 | BeamZ MHL820 Double Helix | 18ch |
+| Chauvet GigBAR 2 | 23ch |
+| Light4Me Kula LED Flower | 8ch |
+| SHEHDS Flat Par 7x18W | 9ch |
+| Martin THRILL Vertical Fogger | 8ch |
 
 Channel layouts follow the profiles in the SoundSwitch fixture library. More fixtures can be added with a custom profile (see [Docs/PROFILES.md](Docs/PROFILES.md)).
 

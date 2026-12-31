@@ -1,0 +1,27 @@
+{
+  "id": "shehds-flat-par-7x18",
+  "name": "LED Flat Par 7x18W RGBWA+UV",
+  "manufacturer": "SHEHDS",
+  "kind": "light",
+  "placement": "uplight",
+  "notes": "9ch podle Open Fixture Library a projektu SoundSwitche. Pevné barvy a zvukový režim (kanál 8: 51–100, 251–255) se nevykreslují; úhly paprsku jsou odhad.",
+  "parts": [
+    { "type": "par", "housing": "round", "size": 0.176, "beam": 25, "field": 40, "beamLength": 6, "intensity": 30 }
+  ],
+  "modes": [
+    { "name": "9ch", "channels": 9, "controls": [
+      { "fn": "dimmer", "ch": 1, "part": 0 },
+      { "fn": "red", "ch": 2, "part": 0 },
+      { "fn": "green", "ch": 3, "part": 0 },
+      { "fn": "blue", "ch": 4, "part": 0 },
+      { "fn": "white", "ch": 5, "part": 0 },
+      { "fn": "amber", "ch": 6, "part": 0 },
+      { "fn": "uv", "ch": 7, "part": 0 },
+      { "fn": "program", "ch": 8, "part": 0, "min": 0.2, "max": 4, "ranges": [
+        { "from": 101, "to": 150, "type": "jump" },
+        { "from": 151, "to": 200, "type": "fade" },
+        { "from": 201, "to": 250, "type": "pulse" } ] },
+      { "fn": "programSpeed", "ch": 9, "part": 0 }
+    ] }
+  ]
+}
