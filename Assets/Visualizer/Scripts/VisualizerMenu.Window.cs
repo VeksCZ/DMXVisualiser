@@ -13,7 +13,7 @@ public partial class VisualizerMenu
     {
         if (!WindowFeatures || s == null) return;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        if (WindowRescue.Unusable()) return;      // minimalizované okno hlásí pozici −32000
+        if (WindowRescue.Unusable() || AppWindow.Minimized()) return;      // minimalizované okno hlásí pozici −32000, schované (ikona) ještě nemá nastavenou velikost
 #endif
         try
         {

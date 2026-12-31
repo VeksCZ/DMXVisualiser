@@ -594,6 +594,37 @@ public static class DmxEngine
         t.master = A.dimmer;
     }
 
+    // Ztlumí právě nastavený stav (hned po Apply). Na výsledku, ne na DMX kanálech: derby a laser barvu volí rozsahem a dimmer nemají.
+    public static void Dim(FixtureInstance fi, float level)
+    {
+        if (fi.parts == null) return;
+        foreach (var part in fi.parts)
+        {
+            switch (part)
+            {
+                case ParLight p: p.dimmer *= level; break;
+                case Derby d: DimDerby(d, level); break;
+                case MovingHead h: h.dimmer *= level; break;
+                case PixelTube t: t.master *= level; break;
+                case Laser l: l.intensity *= level; break;
+                case Strobe s: s.dimmer *= level; break;
+                case DerbyStrobe ds: ds.strobeDimmer *= level; if (ds.derby != null) DimDerby(ds.derby, level); break;
+                case Helix hx: hx.dimmer *= level; break;
+            }
+        }
+    }
+
+    static void DimDerby(Derby d, float level) { d.red *= level; d.green *= level; d.blue *= level; d.white *= level; }
+
+    // Hodnota barevného kanálu pro test světla: první rozsah s pevnou barvou
+    public static byte TestColor(ValueRange[] ranges)
+    {
+        if (ranges != null)
+            foreach (var r in ranges)
+                if (r != null && r.type == "color") return (byte)Mathf.Clamp((r.from + r.to) / 2, 0, 255);
+        return 255;
+    }
+
     // Tma: všechna světla zhasnutá, motory stojí (pan/tilt zůstává, kde byl)
     public static void Blackout(FixtureInstance fi)
     {

@@ -75,14 +75,20 @@ public static class AppWindow
         if (h != IntPtr.Zero && IsWindowVisible(h)) ShowWindow(h, SW_HIDE);
     }
 
-    // Ukázat okno (z ikony) a ikonu odebrat – dál už je program normálně na liště
+    public static void SetVisible(bool visible)
+    {
+        var h = Handle();
+        if (h != IntPtr.Zero) ShowWindow(h, visible ? SW_SHOW : SW_HIDE);
+    }
+
+    // Ukázat okno (z ikony, z lišty nebo zpod jiných oken) a ikonu odebrat – dál už je program normálně na liště
     public static void Show()
     {
         RemoveTrayIcon();
         var h = Handle();
         if (h == IntPtr.Zero) return;
         ShowWindow(h, SW_SHOW);
-        ShowWindow(h, SW_RESTORE);
+        if (IsIconic(h)) ShowWindow(h, SW_RESTORE);     // jinak by maximalizované okno zmenšilo
         SetForegroundWindow(h);
     }
 
@@ -198,7 +204,7 @@ public static class AppWindow
         return DefWindowProcW(hWnd, msg, wParam, lParam);
     }
 
-    static void RemoveTrayIcon()
+    public static void RemoveTrayIcon()
     {
         if (!InTray) return;
         InTray = false;

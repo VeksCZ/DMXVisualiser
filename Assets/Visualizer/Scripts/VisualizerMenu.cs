@@ -123,14 +123,18 @@ public partial class VisualizerMenu : MonoBehaviour
 
     void Update()
     {
-        // Spuštěno z VirtualDJ a schované v ikoně: kliknutím na ikonu otevřít okno
-        if (AppWindow.OpenRequested)
+        // Spuštěno z VirtualDJ a schované v ikoně: okno otevře kliknutí na ikonu nebo další ruční spuštění programu
+        bool secondCopy = SingleInstance.ShowRequested();
+        if (AppWindow.OpenRequested || secondCopy)
         {
             AppWindow.OpenRequested = false;
+            bool wasInTray = AppWindow.InTray;
             AppWindow.Show();
-            if (!VRRig.IsVR) ApplyWindowMode();
+            if (wasInTray && !VRRig.IsVR) ApplyWindowMode();
+            if (secondCopy) SingleInstance.ConfirmShown();
         }
         AppWindow.KeepHidden();
+        QuitWithVirtualDj();
         fps = Mathf.Lerp(fps, 1f / Mathf.Max(Time.unscaledDeltaTime, 0.001f), 0.05f);
         ppsTimer += Time.unscaledDeltaTime;
         if (ppsTimer >= 1f && artnet != null)
@@ -312,22 +316,20 @@ public partial class VisualizerMenu : MonoBehaviour
         RemoveEditorRow(i);
     }
 
-    // Nové světlo podle profilu: za vybrané, první volná adresa za posledním světlem
+    // Nové světlo podle profilu: za vybrané, první volná adresa (v plném universe 1 až v dalším)
     void AddFixture(FixtureProfile p)
     {
         var f = new FixtureEntry(p.id, p.Label, 1);
         if (!p.IsProp)
         {
-            int end = 0;
+            var used = new List<AddressFinder.Block>();
             for (int i = 0; i < stFixtures.Count; i++)
             {
-                var q = stFixtures[i].Profile;
-                if (q == null || q.IsProp) continue;
-                if (int.TryParse(eUni[i], out int u) && u == 1 && int.TryParse(eAddr[i], out int a))
-                    end = Mathf.Max(end, a + q.Channels(eMode[i]) - 1);
+                int ch = EditorChannels(i);
+                if (ch > 0 && int.TryParse(eUni[i], out int u) && int.TryParse(eAddr[i], out int a))
+                    used.Add(new AddressFinder.Block(u, a, ch));
             }
-            int ch = p.Channels(0);
-            f.address = end + ch <= 512 ? end + 1 : 1;
+            AddressFinder.Find(used, p.Channels(0), out f.universe, out f.address);
         }
         int at = stFixtures.Count == 0 ? 0 : Mathf.Clamp(selFixture + 1, 0, stFixtures.Count);
         stFixtures.Insert(at, f);
@@ -498,6 +500,18 @@ public partial class VisualizerMenu : MonoBehaviour
         if (s == null) return;
         if (patch != null) s.hazeDensity = patch.hazeDensity;
         if (scene != null) s.sceneHaze = scene.haze;
+    }
+
+    // Vizualizér, který spustil VirtualDJ a uživatel ho neotevřel (je pořád jen ikona), skončí spolu s VirtualDJ.
+    float nextHostCheck;
+    void QuitWithVirtualDj()
+    {
+        if (!AppWindow.StartedByVdj || !AppWindow.InTray || Time.unscaledTime < nextHostCheck) return;
+        nextHostCheck = Time.unscaledTime + 0.5f;
+        if (!VdjHost.Closed(Time.unscaledTime)) return;
+        nextHostCheck = float.MaxValue;
+        Debug.Log("VirtualDJ skončil – schovaný vizualizér se ukončuje.");
+        Quit();
     }
 
     void Quit()
